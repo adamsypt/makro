@@ -1,0 +1,396 @@
+import { useEffect, useState } from 'react'
+import { Graph } from '../lib/Graph.jsx'
+import { GB, GR, BL, BLBASE, BLTR, graphsFor, dirWord } from '../data/graphs.js'
+import { GENS, TOPICS } from '../data/examples.js'
+import { QPOOL } from '../data/quiz.js'
+import { EPS } from '../data/episodes.js'
+import { fmt, pick, shuffle, num, close, LS, mmss, clone } from '../lib/util.js'
+
+const ALLG = [...GR, ...BL]
+const gi = (g) => ALLG.indexOf(g)
+
+// ---------- stavba částí ----------
+function graphPart(list, max, title) {
+  const g = pick(list)
+  return { kind: 'graph', t: title || g.q, max, gi: gi(g), gm: { id: null, p: 0 }, tr: null, eff: {}, pts: 0, done: false, fb: null, pickd: false }
+}
+function exPart(k, rnd, max) {
+  const list = GENS[k], i = Math.floor(Math.random() * list.length), pc = list[i].gen(rnd)
+  return { kind: 'ex', k, gi: i, max, pc, st: pc.steps.map(() => ({ tries: 0, done: false, val: '', msg: '', exp: false, got: 0, hint: false, pickd: null })), ps: 0, pts: 0, done: false }
+}
+export function makePart(k, rnd) {
+  const tp = TOPICS.find((x) => x.k === k)
+  if (k === 'quiz') return { k, t: tp.t, max: 2.5, kind: 'quiz', qs: shuffle(QPOOL).slice(0, 5).map((q) => ({ ...q, opts: shuffle(q.o.map((t, i) => ({ t, ok: i === 0 }))), pickd: null })), pts: 0, done: false }
+  if (k === 'asad') return { ...graphPart(graphsFor('asad'), 2.5, tp.t), k }
+  if (k === 'grafy') {
+    const market = pick(['invest', 'penize', 'open', 'uspory'])
+    return { ...graphPart(graphsFor(market), 2.5, 'Graf: ' + TOPICS.find((x) => x.k === market).t), k }
+  }
+  return { k, t: tp.t, max: 5, kind: 'topic', graph: graphPart(graphsFor(k), 2), ex: exPart(k, rnd, 3), pts: 0, done: false }
+}
+const partPts = (p) => (p.kind === 'topic' ? p.graph.pts + p.ex.pts : p.pts)
+
+// ---------- odkaz na video ----------
+function VidBtn({ ep, sc = 0, label = 'Pustit kousek videa', goVideo }) {
+  return <button className="btn ghost sm" onClick={() => goVideo(ep, sc)}>▶ {label}</button>
+}
+
+// ---------- testovky ----------
+function QuizPart({ p, update, goVideo }) {
+  return (
+    <>
+      <p className="muted">Každá otázka 0,5 b. Klikni na odpověď, hned uvidíš, jak to je.</p>
+      {p.qs.map((q, i) => (
+        <div className="qitem" key={i}>
+          <p className="q">{i + 1}. {q.q}</p>
+          <div className="opts">
+            {q.opts.map((o, j) => (
+              <button key={j} className={'opt' + (q.pickd != null && o.ok ? ' ok' : '') + (q.pickd === j && !o.ok ? ' no' : '')} disabled={q.pickd != null}
+                onClick={() => update((pp) => { const qq = pp.qs[i]; qq.pickd = j; if (qq.opts[j].ok) pp.pts += 0.5; if (pp.qs.every((x) => x.pickd != null)) pp.done = true })}>
+                {o.t}
+              </button>
+            ))}
+          </div>
+          {q.pickd != null && (
+            <div className="exp">
+              <span>{q.opts[q.pickd].ok ? '✓ Správně. ' : '✗ Správně je: ' + q.opts.find((o) => o.ok).t + '. '}{q.x}</span>
+              <div className="row"><VidBtn ep={q.ep} label={'Video k tomu: ' + EPS[q.ep].t} goVideo={goVideo} /></div>
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  )
+}
+
+// ---------- graf: posuň křivku / otoč přímku ----------
+function buildCurves(p, showCorrect) {
+  const g = ALLG[p.gi]
+  if (g.kind === 'bl') {
+    const b = BLBASE.base, cur = [{ id: 'BL', k: 'BL', p: 0, l: 'rozpočet', c: 'a', ...b }]
+    const pts = [{ x: b.px, y: b.py, l: '(Y₁, Y₂)' }]
+    if (p.tr) { const t = BLTR[p.tr]; cur.push({ id: 'BL1', k: 'BL', p: t.p, m: t.m, px: b.px, py: b.py, l: 'rozpočet₁', c: 's' }) }
+    if (showCorrect) { const t = BLTR[g.ans.tr]; cur.push({ id: 'BLok', k: 'BL', p: t.p, m: t.m, px: b.px, py: b.py, l: 'správně', c: 'g' }) }
+    return { ax: BLBASE.ax, cur, eq: [], pts, movable: [] }
+  }
+  const m = GB[g.market], cur = m.cur.slice(), eq = [[m.eq[0], m.eq[1], 'E₀', 'a', '₀']]
+  const addShift = (id, dp, col, suffix) => {
+    const b = m.cur.find((x) => x.id === id)
+    cur.push({ ...b, id: b.id + suffix, l: b.l + '₁', p: b.p + dp, c: col })
+    eq.push([m.eq[0] === id ? id + suffix : m.eq[0], m.eq[1] === id ? id + suffix : m.eq[1], 'E₁', col, '₁'])
+  }
+  if (p.gm.id && Math.abs(p.gm.p) >= 0.05) addShift(p.gm.id, p.gm.p, 's', '₁')
+  if (showCorrect) addShift(g.ans.curve, g.ans.dir * 1.8, 'g', '✓')
+  return { ax: m.ax, cur, eq, pts: [], movable: p.done ? [] : m.movable }
+}
+
+function GraphPart({ p, update, goVideo, training, onNew }) {
+  const g = ALLG[p.gi], isBL = g.kind === 'bl', ef = isBL ? BLBASE.ef : GB[g.market].ef
+  const scale = p.max / 2.5
+  const cv = buildCurves(p, p.done)
+  const setP = (v) => update((pp) => { pp.gm.p = Math.max(-3, Math.min(3, Math.round(v * 10) / 10)) })
+  const onGrab = (id, e) => {
+    const svg = e.currentTarget.ownerSVGElement, r = svg.getBoundingClientRect(), k = 320 / r.width / 25.5
+    const start = { x: e.clientX, p: p.gm.id === id ? p.gm.p : 0 }
+    update((pp) => { pp.gm = { id, p: start.p } })
+    const mv = (ev) => setP(start.p + (ev.clientX - start.x) * k)
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up) }
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up)
+  }
+  function check(giveUp) {
+    update((pp) => {
+      const a = g.ans
+      const incomplete = isBL ? !pp.tr : (!pp.gm.id || Math.abs(pp.gm.p) < 0.3)
+      if (!giveUp && (incomplete || ef.some((x, i) => !pp.eff[i]))) {
+        pp.fb = { kind: 'no', lines: [isBL ? 'Ještě to není hotové: vyber, co přímka udělá, a u každé veličiny klikni na ↑, ↓ nebo =.' : 'Ještě to není hotové: vyber křivku, posuň ji a u každé veličiny klikni na ↑, ↓ nebo =.'] }
+        return
+      }
+      const per = ef.length === 2 ? 0.5 : 1
+      const okE = ef.map((x, i) => !giveUp && pp.eff[i] === a.eff[i])
+      let raw = 0, lines = []
+      if (giveUp) {
+        lines.push({ ok: false, t: isBL ? `Řešení: přímka se ${BLTR[a.tr].l}. ` : `Řešení: posune se ${a.curve} ${dirWord(a.dir)}. `, tail: ef.map((x, i) => `${x} ${a.eff[i]}`).join(', ') + '. Za tuhle část 0 b.' })
+      } else if (isBL) {
+        const okT = pp.tr === a.tr
+        raw += okT ? 1.5 : 0
+        lines.push(okT ? { ok: true, t: `✓ Přímka se ${BLTR[a.tr].l} (${fmt(1.5 * scale, 2)} b)` } : { ok: false, t: `✗ Přímka se ${BLTR[a.tr].l}, ne „${BLTR[pp.tr].l}“.` })
+      } else {
+        const okC = pp.gm.id === a.curve, okD = okC && Math.sign(pp.gm.p) === a.dir
+        raw += (okC ? 1 : 0) + (okD ? 0.5 : 0)
+        lines.push(okC ? { ok: true, t: `✓ Správná křivka: ${a.curve} (${fmt(1 * scale, 2)} b)` } : { ok: false, t: `✗ Posouvá se ${a.curve}, ne ${pp.gm.id}.` })
+        if (okC) lines.push(okD ? { ok: true, t: `✓ Správný směr: ${dirWord(a.dir)} (${fmt(0.5 * scale, 2)} b)` } : { ok: false, t: `✗ Směr je opačně: ${a.curve} jde ${dirWord(a.dir)}.` })
+      }
+      if (!giveUp) ef.forEach((x, i) => { if (okE[i]) raw += per; lines.push(okE[i] ? { ok: true, t: `✓ ${x} ${a.eff[i]} (${fmt(per * scale, 2)} b)` } : { ok: false, t: `✗ ${x}: správně ${a.eff[i]} (ty: ${pp.eff[i]})` }) })
+      pp.pts = Math.round(raw * scale * 100) / 100
+      pp.done = true
+      pp.fb = { kind: 'done', lines }
+    })
+  }
+  return (
+    <>
+      <div className="warnbox"><b>Jak na to:</b> {isBL ? '1) vyber, co se s rozpočtovou přímkou stane, 2) urči, co se stane s maximy. Body: pohyb přímky ' + fmt(1.5 * scale, 2) + ' b, každá veličina ' + fmt(0.5 * scale, 2) + ' b.' : `1) vyber křivku, která se hýbe, 2) chyť ji v grafu nebo použij posuvník, 3) urči, co se stane. Body: křivka ${fmt(scale, 2)} b, směr ${fmt(0.5 * scale, 2)} b, veličiny dohromady ${fmt(scale, 2)} b.`}</div>
+      <p className="q">{g.q}</p>
+      {isBL ? (
+        <div className="pick"><span>Co udělá rozpočtová přímka?</span>
+          {Object.entries(BLTR).map(([k, t]) => (
+            <button key={k} className={'chip' + (p.done ? (k === g.ans.tr ? ' ok' : p.tr === k ? ' no' : '') : '')} aria-pressed={p.tr === k} disabled={p.done} onClick={() => update((pp) => { pp.tr = k })}>{t.l}</button>
+          ))}
+        </div>
+      ) : (
+        <div className="pick"><span>Která křivka se posune?</span>
+          {GB[g.market].movable.map((id) => (
+            <button key={id} className={'chip' + (p.done ? (id === g.ans.curve ? ' ok' : p.gm.id === id ? ' no' : '') : '')} aria-pressed={p.gm.id === id} disabled={p.done} onClick={() => update((pp) => { pp.gm = { id, p: 0 } })}>{id}</button>
+          ))}
+        </div>
+      )}
+      <div className="graphbox"><Graph ax={cv.ax} curves={cv.cur} eq={cv.eq} pts={cv.pts} movable={cv.movable} onGrab={onGrab} /></div>
+      {!isBL && (
+        <div className="mover">
+          <button className="btn ghost sm" disabled={!p.gm.id || p.done} onClick={() => setP(p.gm.p - 0.6)}>◀</button>
+          <input type="range" min="-3" max="3" step="0.1" value={p.gm.p} disabled={!p.gm.id || p.done} aria-label="Posun křivky" onChange={(e) => setP(+e.target.value)} />
+          <button className="btn ghost sm" disabled={!p.gm.id || p.done} onClick={() => setP(p.gm.p + 0.6)}>▶</button>
+          <span className="muted">{p.gm.id ? (Math.abs(p.gm.p) < 0.05 ? 'Posuň ji.' : `${p.gm.id} ${dirWord(p.gm.p)}`) : 'Nejdřív vyber křivku.'}</span>
+        </div>
+      )}
+      <div className="eff"><span className="q small">Co se stane?</span>
+        {ef.map((nm, i) => (
+          <div className="effrow" key={i}><b>{nm}</b>
+            {['↑', '↓', '='].map((v) => (
+              <button key={v} className={'chip' + (p.done ? (v === g.ans.eff[i] ? ' ok' : p.eff[i] === v ? ' no' : '') : '')} aria-pressed={p.eff[i] === v} disabled={p.done} onClick={() => update((pp) => { pp.eff[i] = v })}>
+                {v === '↑' ? '↑ roste' : v === '↓' ? '↓ klesá' : '= stejné'}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+      {p.fb && (
+        <div className="fb">
+          {p.fb.lines.map((l, i) => typeof l === 'string' ? <div className="no" key={i}>{l}</div> : <div className={l.ok ? 'ok' : 'no'} key={i}>{l.t}{l.tail || ''}</div>)}
+        </div>
+      )}
+      {p.done ? (
+        <>
+          <p className="muted">Zelená čárkovaná = správný posun. Za tenhle graf máš <b>{fmt(p.pts, 2)} z {fmt(p.max, 1)} b</b>.</p>
+          <div className="why"><b>Vysvětlení po krocích</b>
+            <div>1. <b>{isBL ? 'Co se hýbe' : 'Která křivka'}:</b> {g.d[0]}</div>
+            <div>2. <b>Kam:</b> {g.d[1]}</div>
+            <div>3. <b>Co se stane:</b> {g.d[2]}</div>
+            <div className="row"><VidBtn ep={g.ep} sc={g.sc} label="Pustit přesně tuhle scénu ve videu" goVideo={goVideo} />{training && onNew && <button className="btn ghost sm" onClick={onNew}>Jiná situace</button>}</div>
+          </div>
+        </>
+      ) : (
+        <div className="row"><button className="btn" onClick={() => check(false)}>Zkontrolovat</button><button className="btn ghost" onClick={() => check(true)}>Nevím, ukaž řešení</button></div>
+      )}
+    </>
+  )
+}
+
+// ---------- příklad po krocích ----------
+function ExamplePart({ p, update, goVideo, training, onNew }) {
+  const gen = GENS[p.k][p.gi], pc = p.pc, w = p.max / pc.steps.length
+  const [touched, setTouched] = useState(false)
+  function checkStep(i, raw) {
+    const s = pc.steps[i], v = num(raw)
+    setTouched(true)
+    update((pp) => {
+      const st = pp.st[i]
+      st.val = raw
+      if (isNaN(v)) { st.msg = 'Napiš číslo (desetinná čárka i tečka jsou v pořádku).'; return }
+      st.tries++
+      if (close(v, s.a)) {
+        st.done = true; st.got = st.tries === 1 ? w : st.tries === 2 ? w / 2 : 0; pp.pts += st.got
+        st.msg = `✓ Správně${st.tries === 1 ? '' : st.tries === 2 ? ' na druhý pokus (polovina bodů)' : ' (bez bodů, ale umíš to)'}.`; st.fx = s.w
+        pp.ps = i + 1; if (pp.ps >= pc.steps.length) pp.done = true
+      } else {
+        const m = (s.m || []).find(([x]) => close(v, x))
+        st.msg = '✗ ' + (m ? m[1] : 'To nesedí. Zkus to znovu, nebo si otevři nápovědu se vzorcem.') + (st.tries === 1 ? ' Druhý pokus je za polovinu bodů.' : '')
+        st.fx = null
+      }
+    })
+  }
+  return (
+    <>
+      <div className="tags"><span className="tag">{gen.topic}</span><span className="tag">{gen.src}</span><span className="muted">každý krok {fmt(w, 2)} b</span></div>
+      <div className="given">{pc.text}</div>
+      <div className="steps">
+        {pc.steps.map((s, i) => {
+          const st = p.st[i], lock = i > p.ps
+          return (
+            <div className={'step' + (lock ? ' lock' : '') + (st.done ? ' done' : '')} key={i}>
+              <div className="sq"><span className="num">{i + 1}</span>{s.q}{st.done && <small>{fmt(st.got || 0, 2)} b</small>}</div>
+              {!lock && (s.opts ? (
+                <div className="in">
+                  {s.opts.map((o, j) => (
+                    <button key={j} className={'opt' + (st.done && j === s.a ? ' ok' : '') + (st.pickd === j && j !== s.a ? ' no' : '')} disabled={st.done}
+                      onClick={() => update((pp) => { const t = pp.st[i]; t.pickd = j; t.done = true; if (j === s.a) { t.got = w; pp.pts += w; t.msg = '✓ ' + s.w } else { t.got = 0; t.msg = '✗ Správně: ' + s.opts[s.a] + '. ' + s.w; t.exp = true } pp.ps = i + 1; if (pp.ps >= pc.steps.length) pp.done = true })}>
+                      {o}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <StepInput i={i} st={st} autoFocus={touched && i === p.ps} onCheck={(raw) => checkStep(i, raw)}
+                  onHint={() => update((pp) => { pp.st[i].hint = true })}
+                  onReveal={() => update((pp) => { const t = pp.st[i]; t.done = true; t.got = 0; t.val = fmt(s.a, 4); t.msg = `Správně je ${fmt(s.a, 4)}.`; t.fx = s.h + '   ' + s.w; t.exp = true; pp.ps = i + 1; if (pp.ps >= pc.steps.length) pp.done = true })} />
+              ))}
+              {!lock && st.hint && !st.done && s.h && <div className="hint">{s.h}</div>}
+              {st.msg && <div className={'msg ' + (st.done ? 'ok' : 'no')}>{st.msg}{st.fx && <span className="fx">{st.fx}</span>}</div>}
+              {st.done && <div className="row"><button className="btn ghost sm" onClick={() => update((pp) => { pp.st[i].exp = !pp.st[i].exp })}>{st.exp ? 'Skrýt vysvětlení' : 'Vysvětli mi to'}</button></div>}
+              {st.done && st.exp && (
+                <div className="why">
+                  <b>Lidsky:</b><div>{s.l || s.w}</div>
+                  {s.h && <><b>Vzorec:</b><span className="fx">{s.h}</span></>}
+                  <b>Dosazení:</b><span className="fx">{s.w}</span>
+                  <div className="row"><VidBtn ep={gen.ep} sc={gen.sc} label="Video k tomuhle příkladu" goVideo={goVideo} /></div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {p.done && (
+        <div className="exp"><b>Hotovo: {fmt(p.pts, 2)} z {fmt(p.max, 1)} b.</b> Na písemce piš vzorec, dosazení a výsledek, ať dostaneš body i za postup.
+          {training && onNew && <div className="row"><button className="btn ghost sm" onClick={onNew}>Stejný typ, jiná čísla</button></div>}
+        </div>
+      )}
+    </>
+  )
+}
+function StepInput({ i, st, onCheck, onHint, onReveal, autoFocus }) {
+  const [v, setV] = useState(st.val)
+  useEffect(() => { setV(st.val) }, [st.val])
+  return (
+    <div className="in">
+      <input id={'v' + i} inputMode="decimal" autoComplete="off" value={v} className={st.done ? 'ok' : st.msg ? 'no' : ''} disabled={st.done} aria-label={'Odpověď ' + (i + 1)} autoFocus={autoFocus}
+        onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') onCheck(v) }} />
+      {!st.done && <button className="btn sm" onClick={() => onCheck(v)}>Zkontrolovat</button>}
+      {!st.done && !st.hint && <button className="btn ghost sm" onClick={onHint}>Nápověda (vzorec)</button>}
+      {!st.done && st.tries >= 1 && <button className="btn ghost sm" onClick={onReveal}>Ukázat řešení (0 b)</button>}
+    </div>
+  )
+}
+
+// ---------- složená část: graf + výpočet ----------
+function TopicPart({ p, update, goVideo, training, rnd }) {
+  const upG = (fn) => update((pp) => { fn(pp.graph); pp.done = pp.graph.done && pp.ex.done })
+  const upE = (fn) => update((pp) => { fn(pp.ex); pp.done = pp.graph.done && pp.ex.done })
+  return (
+    <>
+      <h3 className="partH"><span className="badge">A</span> Graf <span className="muted">· {fmt(p.graph.max, 1)} b</span></h3>
+      <GraphPart p={p.graph} update={upG} goVideo={goVideo} training={training} onNew={() => update((pp) => { pp.graph = graphPart(graphsFor(pp.k), pp.graph.max); pp.done = false })} />
+      {p.graph.done ? (
+        <>
+          <h3 className="partH"><span className="badge">B</span> Výpočet <span className="muted">· {fmt(p.ex.max, 1)} b</span></h3>
+          <ExamplePart p={p.ex} update={upE} goVideo={goVideo} training={training} onNew={() => update((pp) => { pp.ex = exPart(pp.k, true, pp.ex.max); pp.done = false })} />
+        </>
+      ) : (
+        <p className="muted">Výpočet (část B) se odemkne po zkontrolování grafu.</p>
+      )}
+    </>
+  )
+}
+
+// ---------- hlavní komponenta testu ----------
+export function Test({ goVideo, pending, clearPending, onResult }) {
+  const [T, setT] = useState(null)
+  const [tick, setTick] = useState(0)
+  const [rnd, setRnd] = useState(() => LS.get('m2v_rnd', true))
+  const [result, setResult] = useState(null)
+
+  useEffect(() => { if (pending) { start(pending); clearPending() } }) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!T || !T.limit) return; const id = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(id) }, [T && T.t0, T && T.limit]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function start(mode) {
+    const keys = mode === 'full' ? TOPICS.map((t) => t.k) : mode === 'grafy' ? ['grafy', 'grafy', 'grafy', 'grafy'] : [mode]
+    setResult(null)
+    setT({ mode, rnd, i: 0, t0: Date.now(), limit: mode === 'full' ? 45 * 60 : 0, parts: keys.map((k) => makePart(k, rnd)) })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const update = (fn) => setT((t) => { const c = clone(t); fn(c.parts[c.i]); return c })
+  function finish() {
+    const total = T.parts.reduce((a, p) => a + partPts(p), 0), max = T.parts.reduce((a, p) => a + p.max, 0)
+    const hist = LS.get('m2v_hist', [])
+    hist.push({ d: new Date().toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' }), p: total, m: max, mode: T.mode })
+    LS.set('m2v_hist', hist.slice(-20))
+    if (T.mode === 'full') LS.set('m2v_best', Math.max(LS.get('m2v_best', 0), total))
+    setResult({ total, max, secs: Math.floor((Date.now() - T.t0) / 1000), parts: T.parts, mode: T.mode })
+    if (onResult) onResult()
+    setT(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  if (result) return <Results r={result} goVideo={goVideo} onAgain={(m) => start(m)} onBack={() => setResult(null)} />
+  if (!T) {
+    const hist = LS.get('m2v_hist', [])
+    return (
+      <section>
+        <div className="card">
+          <h2>Písemka nanečisto: stejná struktura jako v pátek.</h2>
+          <p className="muted">5 testovek (2,5 b), graf AS-AD (2,5 b) a čtyři početně-grafické příklady po 5 bodech: u každého nejdřív graf toho trhu (2 b), pak výpočet (3 b). Každý krok se hned zkontroluje a u každého si můžeš nechat vysvětlit, proč to tak je. První pokus = plné body, druhý = polovina.</p>
+          <div className="modes">
+            <button className="mode main" onClick={() => start('full')}><b>Celá písemka</b><small>45 minut · 25 bodů · s časomírou</small></button>
+            {TOPICS.map((t) => (
+              <button key={t.k} className="mode" onClick={() => start(t.k)}><b>{t.t}</b><small>{t.hint} · {fmt(t.max, 1)} b</small></button>
+            ))}
+            <button className="mode" onClick={() => start('grafy')}><b>Jen grafy všech trhů</b><small>fondy, peníze, kurz, rozpočtová přímka · 4 × 2,5 b</small></button>
+          </div>
+          <label className="row chk"><input type="checkbox" checked={rnd} onChange={(e) => { setRnd(e.target.checked); LS.set('m2v_rnd', e.target.checked) }} /> Nová čísla místo čísel ze cvičení</label>
+          {hist.length > 0 && <div className="hist"><b>Poslední pokusy:</b> {hist.slice(-6).map((h, i) => <span key={i}>{h.d} {fmt(h.p, 1)}/{fmt(h.m, 1)}{i < Math.min(hist.length, 6) - 1 ? ' · ' : ''}</span>)}</div>}
+        </div>
+      </section>
+    )
+  }
+  const p = T.parts[T.i], got = T.parts.reduce((a, x) => a + partPts(x), 0), training = T.mode !== 'full'
+  const left = T.limit ? T.limit - Math.floor((Date.now() - T.t0) / 1000) : null
+  const common = { update, goVideo, training }
+  return (
+    <section>
+      <div className="card">
+        <div className="tbar">
+          <span>Část <b>{T.i + 1}/{T.parts.length}</b> · {p.t} · max {fmt(p.max, 1)} b</span>
+          <span className="pts">získáno <b>{fmt(got, 2)}</b> b</span>
+          {left != null && <span className={'timer' + (left < 300 ? ' warn' : '')} data-tick={tick}>{left >= 0 ? '⏱ ' + mmss(left) : '⏱ čas vypršel'}</span>}
+        </div>
+        {p.kind === 'quiz' && <QuizPart p={p} {...common} />}
+        {p.kind === 'graph' && <GraphPart p={p} {...common} onNew={() => setT((t) => { const c = clone(t); c.parts[c.i] = makePart(p.k, rnd); return c })} />}
+        {p.kind === 'topic' && <TopicPart p={p} {...common} rnd={rnd} />}
+        <div className="row">
+          {p.done && (T.i < T.parts.length - 1
+            ? <button className="btn" onClick={() => { setT((t) => ({ ...t, i: t.i + 1 })); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Pokračovat na další část ▶</button>
+            : <button className="btn" onClick={finish}>Vyhodnotit</button>)}
+          <button className="btn ghost sm" onClick={() => setT(null)}>Zpět na výběr</button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Results({ r, goVideo, onAgain, onBack }) {
+  const pass = r.total >= r.max / 2
+  const weak = r.parts.filter((p) => partPts(p) < p.max * 0.6)
+  const pct = Math.min(100, (r.total / r.max) * 100)
+  return (
+    <section>
+      <div className="card res">
+        <div className="ring" style={{ '--pct': pct }}><div><b>{fmt(r.total, 1)}</b><small>z {fmt(r.max, 1)} b</small></div></div>
+        <div className={'verdict ' + (pass ? 'ok' : 'no')}>{pass ? 'To by na pátek stačilo.' : 'Ještě to chce trénink.'}</div>
+        <p className="muted">{r.mode === 'full' ? 'Hranice je 12,5 b. ' : ''}Čas: {mmss(r.secs)}.</p>
+        <table>
+          <thead><tr><th>Část</th><th className="n">Body</th><th className="n">Max</th><th></th></tr></thead>
+          <tbody>
+            {r.parts.map((p, i) => (
+              <tr key={i}><td>{p.t}{p.kind === 'topic' && <small className="muted"> (graf {fmt(p.graph.pts, 1)} + výpočet {fmt(p.ex.pts, 1)})</small>}</td><td className="n">{fmt(partPts(p), 2)}</td><td className="n">{fmt(p.max, 1)}</td><td>{partPts(p) < p.max * 0.6 ? <span className="tag s">zopakovat</span> : <span className="tag">ok</span>}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        {weak.length ? (
+          <>
+            <h3>Co si pustit znovu</h3>
+            <div className="row">{weak.map((p, i) => { const tp = TOPICS.find((t) => t.k === p.k); const ep = tp ? tp.ep : ALLG[p.gi].ep; return <VidBtn key={i} ep={ep} label={EPS[ep].t} goVideo={goVideo} /> })}</div>
+            <div className="row">{weak.map((p, i) => <button key={i} className="btn sm" onClick={() => onAgain(p.k)}>Znovu: {p.t}</button>)}</div>
+          </>
+        ) : <p>Všechny části nad 60 %. Zkus to ještě jednou s novými čísly, ať to v pátek jde samo.</p>}
+        <div className="row"><button className="btn" onClick={() => onAgain('full')}>Celá písemka znovu</button><button className="btn ghost" onClick={onBack}>Zpět na výběr</button></div>
+      </div>
+    </section>
+  )
+}

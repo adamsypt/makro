@@ -1,0 +1,23 @@
+// Testové otázky: první možnost je správná, před zobrazením se míchají. ep = díl videa.
+export const QPOOL = [
+  { q: 'Národní úspory se rovnají:', o: ['Y − C − G', 'Y − T − C', 'I − NX', 'Y − C'], x: 'Co zbyde, když lidi utratí C a stát utratí G. Zároveň platí S = I + NX.', ep: 2 },
+  { q: 'Dlouhodobá křivka agregátní nabídky (LRAS) je:', o: ['svislá v potenciálním produktu Y*', 'vodorovná', 'rostoucí', 'klesající'], x: 'Dlouhodobě vyrobí země jen tolik, kolik má lidí, strojů a technologií. Ceny na tom nic nezmění.', ep: 1 },
+  { q: 'Nabídkový šok (prudké zdražení ropy) způsobí:', o: ['stagflaci: P ↑ a Y ↓', 'P ↓ a Y ↑', 'P ↑ a Y ↑', 'P ↓ a Y ↓'], x: 'Ropa jsou náklady firem, takže SRAS jde doleva: ceny rostou a produkt klesá.', ep: 1 },
+  { q: 'Rozpočtová přímka v mezičasové volbě má sklon:', o: ['−(1 + r)', '−r', '−1/(1 + r)', '+(1 + r)'], x: 'Za každou korunu, kterou dnes neutratím, mám zítra 1 + r korun.', ep: 2 },
+  { q: 'Tobinovo q > 1 znamená, že firma má:', o: ['investovat', 'neinvestovat', 'prodat kapitál', 'počkat na nižší úrok'], x: 'Trh cení kapitál výš, než stojí jeho pořízení. Investice se vyplatí.', ep: 3 },
+  { q: 'Vyšší rozpočtový schodek v uzavřené ekonomice:', o: ['zvýší úrok a sníží investice', 'sníží úrok a zvýší investice', 'nemění úrok, sníží export', 'zvýší úrok i investice'], x: 'Schodek sníží národní úspory, S jde doleva. Úrok roste a firmy investují míň: vytěsnění.', ep: 3 },
+  { q: 'Peněžní báze je:', o: ['oběživo + rezervy bank', 'oběživo + vklady', 'vklady + rezervy', 'jen oběživo'], x: 'Báze B = C + R. Zásoba M = C + D (oběživo + vklady). Tohle se plete nejčastěji.', ep: 4 },
+  { q: 'Vyšší míra povinných rezerv rr peněžní multiplikátor:', o: ['snižuje', 'zvyšuje', 'neovlivní', 'zdvojnásobí'], x: 'm = (cr + 1)/(cr + rr). Vyšší rr ve jmenovateli multiplikátor sníží.', ep: 4 },
+  { q: 'Nákup vládních dluhopisů centrální bankou:', o: ['zvýší M a sníží úrok', 'sníží M a zvýší úrok', 'zvýší M i úrok', 'nemění M'], x: 'Banka přidá peníze do báze, M vzroste m-krát. Nabídka peněz doprava, úrok klesá.', ep: 4 },
+  { q: 'Fisherova rovnice:', o: ['i = r + π', 'r = i + π', 'i = r − π', 'MV = PY'], x: 'Nominální úrok = reálný úrok + inflace.', ep: 4 },
+  { q: 'Peníze jsou dlouhodobě:', o: ['neutrální: mění jen ceny', 'hlavní příčina růstu Y*', 'určující pro reálný úrok', 'zdroj vyšší zaměstnanosti'], x: 'Dlouhodobě peníze mění jen nominální veličiny (P, i), ne produkt. Klasická dichotomie.', ep: 4 },
+  { q: 'Funkce peněz jsou:', o: ['prostředek směny, uchovatel hodnoty, zúčtovací jednotka', 'jen placení', 'jen spoření', 'výrobní faktor'], x: 'Platím jimi, přenáším jimi hodnotu do budoucna a uvádějí se v nich ceny.', ep: 4 },
+  { q: 'V malé otevřené ekonomice s dokonalou mobilitou kapitálu platí:', o: ['r = r*', 'r > r* vždy', 'NX = 0', 'S = I'], x: 'Úrok je daný světem. Všechno ostatní se promítne do kurzu a NX = S − I.', ep: 5 },
+  { q: 'Dovozní clo v malé otevřené ekonomice:', o: ['posílí měnu, NX se nezmění', 'zvýší NX', 'oslabí měnu', 'sníží NX'], x: 'NX = S − I a to se nezměnilo. Křivka NX(ε) jde doprava, ale výsledkem je jen silnější měna.', ep: 5 },
+  { q: 'Vyšší světová úroková míra r*:', o: ['sníží I, oslabí měnu, zvýší NX', 'zvýší I a posílí měnu', 'sníží NX', 'nic nezmění'], x: 'Dražší investice doma znamenají větší S − I. Čára jde doprava, měna oslabí, export roste.', ep: 5 },
+  { q: 'Země, kde I > S, je:', o: ['čistý dovozce kapitálu, NX < 0', 'čistý vývozce kapitálu, NX > 0', 'v rovnováze, NX = 0', 'v přebytku rozpočtu'], x: 'Chybějící úspory si půjčuje ze zahraničí. Kapitál přitéká a NX = S − I je záporný.', ep: 5 },
+  { q: 'Reálný měnový kurz je:', o: ['ε = e · P / P*', 'ε = e · P* / P', 'ε = P − P*', 'ε = e'], x: 'Reálný kurz je poměr cen zboží, ne měn: nominální kurz krát domácí ceny děleno zahraniční.', ep: 5 },
+  { q: 'Rychlost oběhu peněz V říká:', o: ['kolikrát se koruna za rok otočí', 'kolik je v oběhu peněz', 'jak rychle rostou ceny', 'jaký je úrok'], x: 'Z MV = PY: jedna koruna obslouží za rok V transakcí.', ep: 4 },
+  { q: 'MPC + MPS se rovná:', o: ['1', '0', 'MPC', 'r'], x: 'Každá koruna navíc se buď utratí (MPC), nebo uspoří (MPS).', ep: 2 },
+  { q: 'Poptávka po penězích roste, když:', o: ['roste Y nebo klesá úrok', 'klesá Y', 'roste úrok', 'rostou povinné rezervy'], x: 'Víc transakcí = víc peněz. Nižší úrok = držet hotovost míň bolí.', ep: 4 },
+]
