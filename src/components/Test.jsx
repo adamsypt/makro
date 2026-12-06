@@ -4,7 +4,10 @@ import { GB, GR, GR2, BL, BLBASE, BLTR, graphsFor } from '../data/graphs.js'
 import { GENS, TOPICS, TAHAK2 } from '../data/examples.js'
 import { QPOOL, QPOOL2 } from '../data/quiz.js'
 import { EPS } from '../data/episodes.js'
-import { fmt, pick, shuffle, num, close, LS, mmss, clone } from '../lib/util.js'
+import { fmt, pick, shuffle, num, close, LS, mmss, clone, withSeed } from '../lib/util.js'
+
+export const VARS = ['A', 'B', 'C', 'D', 'E']
+const varKey = (mode, v) => `${mode}:${v}`
 
 const ALLG = [...GR, ...GR2, ...BL]
 const gi = (g) => ALLG.indexOf(g)
@@ -310,31 +313,44 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
   useEffect(() => { if (pending) { start(pending); clearPending() } }) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!T || !T.limit) return; const id = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(id) }, [T && T.t0, T && T.limit]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function start(mode) {
+  function start(mode, variant = null) {
     const tn = testOf(mode)
     const keys = mode === 'full' || mode === 'full2' ? TOPICS.filter((t) => t.test === tn).map((t) => t.k) : mode === 'grafy' || mode === 'grafy2' ? [mode, mode, mode, mode] : [mode]
     setResult(null)
     setTest(tn)
-    setT({ mode, test: tn, rnd, i: 0, t0: Date.now(), limit: mode === 'full' || mode === 'full2' ? 45 * 60 : 0, parts: keys.map((k) => makePart(k, rnd)) })
+    // pevná varianta = stejné zadání pokaždé (seed), bez varianty = náhodně
+    const parts = withSeed(variant ? varKey(mode, variant) + (rnd ? ':r' : '') : null, () => keys.map((k) => makePart(k, rnd)))
+    setT({ mode, variant, test: tn, rnd, i: 0, t0: Date.now(), limit: mode === 'full' || mode === 'full2' ? 45 * 60 : 0, parts })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const update = (fn) => setT((t) => { const c = clone(t); fn(c.parts[c.i]); return c })
   function finish() {
     const total = T.parts.reduce((a, p) => a + partPts(p), 0), max = T.parts.reduce((a, p) => a + p.max, 0)
     const hist = LS.get('m2v_hist', [])
-    hist.push({ d: new Date().toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' }), p: total, m: max, mode: T.mode })
+    hist.push({ d: new Date().toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' }), p: total, m: max, mode: T.mode, v: T.variant })
     LS.set('m2v_hist', hist.slice(-20))
     if (T.mode === 'full') LS.set('m2v_best', Math.max(LS.get('m2v_best', 0), total))
     if (T.mode === 'full2') LS.set('m2v_best2', Math.max(LS.get('m2v_best2', 0), total))
-    setResult({ total, max, secs: Math.floor((Date.now() - T.t0) / 1000), parts: T.parts, mode: T.mode })
+    if (T.variant) { const vb = LS.get('m2v_var', {}); const k = varKey(T.mode, T.variant); vb[k] = { best: Math.max(vb[k] ? vb[k].best : 0, total), n: (vb[k] ? vb[k].n : 0) + 1 }; LS.set('m2v_var', vb) }
+    setResult({ total, max, secs: Math.floor((Date.now() - T.t0) / 1000), parts: T.parts, mode: T.mode, variant: T.variant })
     if (onResult) onResult()
     setT(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  if (result) return <Results r={result} goVideo={goVideo} onAgain={(m) => start(m)} onBack={() => setResult(null)} />
+  if (result) return <Results r={result} goVideo={goVideo} onAgain={(m, v) => start(m, v)} onBack={() => setResult(null)} />
   if (!T) {
-    const hist = LS.get('m2v_hist', [])
+    const hist = LS.get('m2v_hist', []), vb = LS.get('m2v_var', {}), fullMode = test === 1 ? 'full' : 'full2'
+    const variants = (
+      <div className="variants">
+        <span>Varianty na trénink dokola (stejné zadání pokaždé):</span>
+        {VARS.map((v) => { const r = vb[varKey(fullMode, v)]; return (
+          <button key={v} className={'vchip' + (r ? (r.best >= 12.5 ? ' ok' : ' no') : '')} onClick={() => start(fullMode, v)} title={r ? `${r.n}× odehráno` : 'ještě neodehráno'}>
+            <b>{v}</b>{r ? <small>{fmt(r.best, 1)} b · {r.n}×</small> : <small>nová</small>}
+          </button>
+        ) })}
+      </div>
+    )
     return (
       <section>
         <div className="card">
@@ -354,11 +370,10 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
             </>
           )}
           <div className="modes">
-            {test === 1 ? (
-              <button className="mode main" onClick={() => start('full')}><b>Celá 1. písemka</b><small>45 minut · 25 bodů · s časomírou</small></button>
-            ) : (
-              <button className="mode main" onClick={() => start('full2')}><b>Celá 2. písemka</b><small>45 minut · 25 bodů · s časomírou</small></button>
-            )}
+            <div className="mode main">
+              <button className="modebtn" onClick={() => start(fullMode)}><b>Celá {test}. písemka · náhodná varianta</b><small>45 minut · 25 bodů · s časomírou · pokaždé jiné zadání</small></button>
+              {variants}
+            </div>
             {TOPICS.filter((t) => t.test === test).map((t) => (
               <button key={t.k} className="mode" onClick={() => start(t.k)}><b>{t.t}</b><small>{t.hint} · {fmt(t.max, 1)} b</small></button>
             ))}
@@ -369,7 +384,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
             )}
           </div>
           <label className="row chk"><input type="checkbox" checked={rnd} onChange={(e) => { setRnd(e.target.checked); LS.set('m2v_rnd', e.target.checked) }} /> Nová čísla místo čísel ze cvičení</label>
-          {hist.length > 0 && <div className="hist"><b>Poslední pokusy:</b> {hist.slice(-6).map((h, i) => <span key={i}>{h.d} {fmt(h.p, 1)}/{fmt(h.m, 1)}{i < Math.min(hist.length, 6) - 1 ? ' · ' : ''}</span>)}</div>}
+          {hist.length > 0 && <div className="hist"><b>Poslední pokusy:</b> {hist.slice(-8).map((h, i) => <span key={i}>{h.d}{h.v ? ' ' + h.v : ''} {fmt(h.p, 1)}/{fmt(h.m, 1)}{i < Math.min(hist.length, 8) - 1 ? ' · ' : ''}</span>)}</div>}
         </div>
       </section>
     )
@@ -381,7 +396,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
     <section>
       <div className="card">
         <div className="tbar">
-          <span>Část <b>{T.i + 1}/{T.parts.length}</b> · {p.t} · max {fmt(p.max, 1)} b</span>
+          <span>{T.variant ? <span className="tag">varianta {T.variant}</span> : null} Část <b>{T.i + 1}/{T.parts.length}</b> · {p.t} · max {fmt(p.max, 1)} b</span>
           <span className="pts">získáno <b>{fmt(got, 2)}</b> b</span>
           {left != null && <span className={'timer' + (left < 300 ? ' warn' : '')} data-tick={tick}>{left >= 0 ? '⏱ ' + mmss(left) : '⏱ čas vypršel'}</span>}
         </div>
@@ -410,13 +425,14 @@ function Results({ r, goVideo, onAgain, onBack }) {
   const weak = r.parts.filter((p) => partPts(p) < p.max * 0.6)
   const pct = Math.min(100, (r.total / r.max) * 100)
   const full = r.mode === 'full' || r.mode === 'full2', again = testOf(r.mode) === 2 ? 'full2' : 'full'
+  const nextV = r.variant ? VARS[(VARS.indexOf(r.variant) + 1) % VARS.length] : null
   const vids = weak.map((p) => { const tp = TOPICS.find((t) => t.k === p.k); return tp ? tp.ep : ALLG[p.gi] ? ALLG[p.gi].ep : null }).filter((ep) => ep != null)
   return (
     <section>
       <div className="card res">
         <div className="ring" style={{ '--pct': pct }}><div><b>{fmt(r.total, 1)}</b><small>z {fmt(r.max, 1)} b</small></div></div>
         <div className={'verdict ' + (pass ? 'ok' : 'no')}>{pass ? 'To by na pátek stačilo.' : 'Ještě to chce trénink.'}</div>
-        <p className="muted">{full ? 'Hranice je 12,5 b. ' : ''}Čas: {mmss(r.secs)}.</p>
+        <p className="muted">{r.variant ? `Varianta ${r.variant}. ` : ''}{full ? 'Hranice je 12,5 b. ' : ''}Čas: {mmss(r.secs)}.</p>
         <table>
           <thead><tr><th>Část</th><th className="n">Body</th><th className="n">Max</th><th></th></tr></thead>
           <tbody>
@@ -432,7 +448,12 @@ function Results({ r, goVideo, onAgain, onBack }) {
             <div className="row">{weak.map((p, i) => <button key={i} className="btn sm" onClick={() => onAgain(p.k)}>Znovu: {p.t}</button>)}</div>
           </>
         ) : <p>Všechny části nad 60 %. Zkus to ještě jednou s novými čísly, ať to v pátek jde samo.</p>}
-        <div className="row"><button className="btn" onClick={() => onAgain(again)}>Celá {testOf(r.mode)}. písemka znovu</button><button className="btn ghost" onClick={onBack}>Zpět na výběr</button></div>
+        <div className="row">
+          {nextV && <button className="btn" onClick={() => onAgain(again, nextV)}>Další varianta {nextV} ▶</button>}
+          {r.variant && <button className="btn ghost" onClick={() => onAgain(again, r.variant)}>Varianta {r.variant} znovu</button>}
+          <button className={'btn' + (nextV ? ' ghost' : '')} onClick={() => onAgain(again)}>Celá {testOf(r.mode)}. písemka · náhodná</button>
+          <button className="btn ghost" onClick={onBack}>Zpět na výběr</button>
+        </div>
       </div>
     </section>
   )

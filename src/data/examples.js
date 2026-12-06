@@ -1,5 +1,5 @@
 import { fmt, pick, R } from '../lib/util.js'
-import { GENS2 } from './examples2.js'
+import { GENS2, GENS1X } from './examples2.js'
 export { TAHAK2 } from './examples2.js'
 
 // n(q, a, h, w, l, m): číselný krok (h vzorec, w dosazení, l lidsky, m [[chybná hodnota, proč]])
@@ -160,6 +160,7 @@ const GENS1 = {
 }
 
 export const GENS = { ...GENS1, ...GENS2 }
+for (const k in GENS1X) GENS[k] = [...GENS[k], ...GENS1X[k]]
 
 export const TOPICS = [
   { k: 'quiz', t: 'Testové otázky', max: 2.5, ep: 0, hint: '5 otázek po 0,5 b', test: 1 },

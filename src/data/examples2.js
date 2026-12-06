@@ -3,6 +3,7 @@ import { fmt, pick, R } from '../lib/util.js'
 // Příklady 2. písemky (cv. 8–11). Bez videí (ep: null), místo nich tahák se vzorci.
 const n = (q, a, h, w, l, m = []) => ({ q, a, h, w, l, m })
 const ch = (q, opts, a, w, l) => ({ q, opts, a, w, l })
+const cz = (x) => x.toLocaleString('cs-CZ')
 
 export const GENS2 = {
   solow: [
@@ -42,6 +43,18 @@ export const GENS2 = {
         n(`O kolik se změní Y, když daně T vzrostou o ${dT}? (záporné číslo)`, (-c * dT) / (1 - c), 'ΔY = m_T · ΔT, m_T = −c/(1 − c)', `−${fmt(c)}/${fmt(1 - c)} · ${dT} = ${fmt((-c * dT) / (1 - c))}`, 'Daň nejdřív sníží spotřebu jen o c·ΔT (zbytek by lidé stejně uspořili), a to se pak násobí. Proto je daňový multiplikátor menší než výdajový.', [[-dT / (1 - c), 'U daní se násobí ještě c: lidé by část daně stejně uspořili.'], [(c * dT) / (1 - c), 'Vyšší daně produkt snižují: znaménko mínus.']]),
       ] }
     } },
+    { topic: 'Kolik musí stát přidat: ΔG, ΔT a vyrovnaný rozpočet', src: 'cv. 9, př. 2', ep: null, sc: 0, gen(r) {
+      let c = 0.8, Y0 = 4000, Ys = 4200
+      if (r) { c = pick([0.6, 0.75, 0.8, 0.9]); Y0 = pick(R(3000, 6000, 500)); Ys = Y0 + pick(R(100, 500, 100)) }
+      const dY = Ys - Y0, mG = 1 / (1 - c), mT = -c / (1 - c)
+      return { text: `Uzavřená ekonomika s fixními cenami, mezní sklon ke spotřebě ${fmt(c * 100)} %. Rovnovážný produkt je ${Y0} mld., potenciální produkt ${Ys} mld. Vláda chce mezeru zavřít.`, steps: [
+        n('Výdajový multiplikátor m_G', mG, 'm_G = 1/(1 − c)', `1 / ${fmt(1 - c)} = ${fmt(mG, 2)}`, 'Každá koruna vládních nákupů se v ekonomice protočí víckrát.'),
+        n(`O kolik musí vzrůst G, aby Y vzrostlo o ${dY}?`, dY / mG, 'ΔG = ΔY / m_G = ΔY·(1 − c)', `${dY} · ${fmt(1 - c)} = ${fmt(dY / mG)}`, 'Mezeru vydělím multiplikátorem. Stačí přidat jen (1 − c) z ní, zbytek dodělá multiplikace.', [[dY * mG, 'Opačně: ΔG = ΔY / m_G, děl, nenásob.']]),
+        n('Daňový multiplikátor m_T (záporné číslo)', mT, 'm_T = −c/(1 − c)', `−${fmt(c)} / ${fmt(1 - c)} = ${fmt(mT, 2)}`, 'Daně působí přes spotřebu, proto je v čitateli c a znaménko mínus.', [[-mT, 'Vyšší daně produkt snižují, multiplikátor je záporný.']]),
+        n(`O kolik musí vláda snížit daně, aby Y vzrostlo o ${dY}? (kladné číslo)`, dY / (c / (1 - c)), 'ΔT = ΔY / m_T  →  snížení o ΔY·(1 − c)/c', `${dY} · ${fmt(1 - c)} / ${fmt(c)} = ${fmt(dY / (c / (1 - c)))}`, 'Snížení daní je slabší nástroj než G, protože část z daňové úlevy lidé uspoří. Proto je potřeba větší změna.', [[dY / mG, 'To je změna G. U daní je multiplikátor menší, proto musí být změna větší.']]),
+        ch(`Vláda zvýší G i T o stejnou částku ${fmt(dY)}. O kolik se změní Y?`, [`Y vzroste o ${fmt(dY)} (multiplikátor vyrovnaného rozpočtu = 1)`, `Y se nezmění`, `Y vzroste o ${fmt(dY * mG)}`], 0, 'm_G + m_T = 1/(1−c) − c/(1−c) = 1. Vyrovnané zvýšení rozpočtu zvedne produkt přesně o tu částku.', 'G působí celé, daně jen c-násobkem. Rozdíl 1/(1−c) − c/(1−c) = (1−c)/(1−c) = 1.'),
+      ] }
+    } },
   ],
   islm: [
     { topic: 'Rovnováha IS-LM', src: 'cv. 10', ep: null, sc: 0, gen(r) {
@@ -59,6 +72,20 @@ export const GENS2 = {
         n(`Nové Y, když G vzroste o ${dG}`, Y2, 'A vzroste o ΔG, znovu IS = LM', `Y = ${fmt(Y2, 2)}, r = ${fmt(r2, 2)} %. Bez vytěsnění by Y vzrostlo o ${fmt(dG * m)}, ve skutečnosti jen o ${fmt(Y2 - Yv, 2)}.`, 'IS se posune doprava. Úrok vzroste, dražší úvěr sníží investice, takže produkt vzroste míň než o ΔG/(1−c). To je vytěsnění.', [[Yv + dG * m, 'To je růst bez vytěsnění. V IS-LM vzroste i úrok a část investic vypadne.']]),
       ] }
     } },
+    { topic: 'IS-LM: měnová expanze', src: 'cv. 10, př. 2', ep: null, sc: 0, gen(r) {
+      let CA = 100, c = 0.8, T = 100, I0 = 300, b = 50, G_ = 100, MP = 600, h = 100, dM = 200
+      if (r) { CA = pick(R(50, 250, 50)); c = pick([0.6, 0.75, 0.8]); T = pick(R(100, 300, 50)); I0 = pick(R(200, 400, 50)); b = pick([25, 50]); G_ = pick(R(100, 300, 50)); MP = pick(R(400, 1000, 100)); h = pick([50, 100]); dM = pick(R(100, 300, 50)) }
+      const A = CA - c * T + I0 + G_, m = 1 / (1 - c)
+      const solve = (mp) => { const Y = (A * m + (b * m * mp) / h) / (1 + (b * m) / h); return [Y, (Y - mp) / h] }
+      const [Y0, r0] = solve(MP), [Y1, r1] = solve(MP + dM)
+      return { text: `Uzavřená ekonomika, fixní ceny. C = ${CA} + ${fmt(c)}·(Y − T), T = ${T}, I = ${I0} − ${b}·r, G = ${G_}. Poptávka po penězích L = Y − ${h}·r, M/P = ${MP}. Centrální banka zvýší reálnou nabídku peněz o ${dM}. Úrok r je v procentech.`, steps: [
+        n('Původní rovnovážný produkt Y₀', Y0, 'IS: Y = (A − b·r)/(1 − c), LM: r = (Y − M/P)/h', `A = ${fmt(A)}, Y₀ = ${fmt(Y0, 2)}`, 'Dosadím r z LM do IS a vyřeším jednu rovnici pro Y.'),
+        n('Původní úrok r₀ (%)', r0, 'r = (Y − M/P)/h', `(${fmt(Y0, 2)} − ${MP}) / ${h} = ${fmt(r0, 2)}`, 'Dosadím Y₀ zpátky do LM.'),
+        n(`Nový produkt Y₁ po zvýšení M/P o ${dM}`, Y1, 'LM se posune doprava: r = (Y − (M/P + ΔM))/h', `Y₁ = ${fmt(Y1, 2)}`, 'Víc peněz = při každém Y nižší úrok = LM doprava dolů. Stejný postup, jen s větším M/P.'),
+        n('Nový úrok r₁ (%)', r1, 'r = (Y − M/P₁)/h', `(${fmt(Y1, 2)} − ${MP + dM}) / ${h} = ${fmt(r1, 2)}`, 'Úrok klesl, proto firmy investují víc a produkt roste.'),
+        n('O kolik vzrostly investice? ΔI = b·(r₀ − r₁)', b * (r0 - r1), 'I = I₀ − b·r', `${b} · (${fmt(r0, 2)} − ${fmt(r1, 2)}) = ${fmt(b * (r0 - r1), 2)}`, 'To je celý mechanismus měnové politiky v IS-LM: M↑ → r↓ → I↑ → Y↑.'),
+      ] }
+    } },
   ],
   mf: [
     { topic: 'Mundell-Fleming, plovoucí kurz', src: 'cv. 11', ep: null, sc: 0, gen(r) {
@@ -73,6 +100,18 @@ export const GENS2 = {
         ch(`Vláda zvýší G o ${dG}. Co se stane s Y a kurzem?`, ['Y se nezmění, měna posílí, NX klesne o ' + dG, 'Y vzroste o ' + fmt(dG / (1 - c)), 'Y vzroste, měna oslabí'], 0, 'LM* je svislá: Y = M/P + h·r* se nezměnilo. IS* jde doprava, měna posílí a NX klesne přesně o ΔG.', 'Při plovoucím kurzu a r = r* produkt určují jen peníze. Vyšší G jen vytlačí export přes silnější měnu.'),
       ] }
     } },
+    { topic: 'Mundell-Fleming: měnová expanze a pevný kurz', src: 'cv. 11, př. 2', ep: null, sc: 0, gen(r) {
+      let c = 0.75, rs = 4, MP = 900, h = 50, dM = 100, CA = 100, T = 200, I0 = 250, b = 25, G_ = 150
+      if (r) { c = pick([0.6, 0.75, 0.8]); rs = pick([3, 4, 5]); MP = pick(R(600, 1200, 100)); h = pick([50, 100]); dM = pick(R(50, 200, 50)); CA = pick(R(50, 200, 50)); T = pick(R(100, 300, 50)); I0 = pick(R(200, 400, 50)); b = pick([10, 20, 25]); G_ = pick(R(100, 300, 50)) }
+      const Y0 = MP + h * rs, Y1 = Y0 + dM, NX0 = Y0 - (CA + c * (Y0 - T)) - (I0 - b * rs) - G_, NX1 = Y1 - (CA + c * (Y1 - T)) - (I0 - b * rs) - G_
+      return { text: `Malá otevřená ekonomika, dokonalá mobilita kapitálu, plovoucí kurz, fixní ceny. r* = ${rs} %. C = ${CA} + ${fmt(c)}·(Y − T), T = ${T}, I = ${I0} − ${b}·r, G = ${G_}, L = Y − ${h}·r, M/P = ${MP}. Centrální banka zvýší M/P o ${dM}.`, steps: [
+        n('Původní produkt Y₀ (z LM*)', Y0, 'Y = M/P + h·r*', `${MP} + ${h}·${rs} = ${Y0}`, 'Při r = r* určí produkt trh peněz.'),
+        n('Nový produkt Y₁ po zvýšení M/P', Y1, 'Y₁ = (M/P + ΔM) + h·r*', `${MP + dM} + ${h}·${rs} = ${Y1}`, 'LM* se posune doprava přesně o ΔM. Úrok zůstává r*, takže celá změna jde do produktu.', [[Y0, 'Při plovoucím kurzu měnová politika Y mění. LM* jde doprava.']]),
+        n('Původní čistý export NX₀', NX0, 'NX = Y − C − I − G', `${Y0} − ${fmt(CA + c * (Y0 - T))} − ${I0 - b * rs} − ${G_} = ${fmt(NX0)}`, 'Z trhu zboží: co doma neutratíme, koupí cizina.'),
+        n('Nový čistý export NX₁', NX1, 'NX₁ = Y₁ − C(Y₁) − I(r*) − G', `${Y1} − ${fmt(CA + c * (Y1 - T))} − ${I0 - b * rs} − ${G_} = ${fmt(NX1)}`, 'Vyšší produkt zvedne spotřebu jen o c-násobek, zbytek (1 − c)·ΔY musí jít do exportu. Měna oslabila, proto export vzrostl.', [[NX0, 'NX se změní: víc peněz = slabší měna = vyšší export.']]),
+        ch('Stejná měnová expanze při pevném kurzu. Co se stane s Y?', ['Y se nezmění: banka musí měnu bránit a peníze zase stáhnout', `Y vzroste o ${dM}`, 'Y vzroste víc než při plovoucím kurzu'], 0, 'Víc peněz tlačí na oslabení měny. Při pevném kurzu centrální banka musí kurz bránit, prodává devizy a M se vrátí zpátky. LM* se vrátí na původní místo.', 'Pevný kurz: měnová politika neúčinná, fiskální účinná. Plovoucí kurz: naopak.'),
+      ] }
+    } },
   ],
 }
 
@@ -84,3 +123,35 @@ export const TAHAK2 = [
   ['IS klesá (trh zboží), LM roste (trh peněz M/P = L(r, Y))', 'G↑ → IS doprava: Y↑ r↑ · M↑ nebo P↓ → LM doprava: Y↑ r↓'],
   ['Mundell-Fleming: r = r*, LM* svislá', 'plovoucí kurz: fiskální jen hýbe kurzem, měnová mění Y · pevný kurz naopak'],
 ]
+
+// Další typy pro 1. písemku, ať se varianty liší
+export const GENS1X = {
+  open: [
+    { topic: 'Vyšší světový úrok a NX', src: 'cv. 6, varianta', ep: 5, sc: 5, gen(r) {
+      let S = 300, I0 = 500, b = 40, r0 = 4, r1 = 6
+      if (r) { S = pick(R(200, 500, 50)); I0 = pick(R(400, 700, 50)); b = pick([20, 30, 40, 50]); r0 = pick([3, 4, 5]); r1 = r0 + pick([1, 2, 3]) }
+      const I0v = I0 - b * r0, I1v = I0 - b * r1
+      return { text: `Malá otevřená ekonomika s dokonalou mobilitou kapitálu. Národní úspory S = ${S} nezávisí na úroku, investice I = ${I0} − ${b}·r*. Světová úroková míra vzroste z ${r0} % na ${r1} %.`, steps: [
+        n('Investice při původním r*', I0v, 'I = I₀ − b·r*', `${I0} − ${b}·${r0} = ${I0v}`, 'Dosadím světový úrok do investiční funkce.'),
+        n('Původní čistý export NX₀ = S − I', S - I0v, 'NX = S − I', `${S} − ${I0v} = ${S - I0v}`, 'Co se doma uspoří a neproinvestuje, odchází ven jako vývoz kapitálu. Záporné číslo = dovoz kapitálu.'),
+        n('Investice při novém r*', I1v, 'I = I₀ − b·r*', `${I0} − ${b}·${r1} = ${I1v}`, 'Dražší úvěr = méně investic.'),
+        n('Nový čistý export NX₁', S - I1v, 'NX = S − I', `${S} − ${I1v} = ${S - I1v}`, 'S se nezměnilo, I kleslo, takže S − I vzrostlo. Křivka S − I jde doprava.'),
+        ch('Co se stane s reálným kurzem?', ['Měna oslabí (ε klesne), aby vzrostl NX', 'Měna posílí', 'Kurz se nezmění'], 0, 'Vyšší NX = S − I se musí „prodat“: to jde jen přes levnější měnu. S − I doprava, nová rovnováha níž na NX(ε).', 'Víc vývozu kapitálu = víc nabízené koruny na trhu = koruna zlevní.'),
+      ] }
+    } },
+  ],
+  invest: [
+    { topic: 'Současná hodnota a rozhodnutí', src: 'cv. 4, varianta', ep: 3, sc: 3, gen(r) {
+      let Z1 = 40000, Z2 = 40000, Z3 = 40000, rr = 0.04, cost = 110000
+      if (r) { Z1 = pick(R(30000, 60000, 5000)); Z2 = pick(R(30000, 60000, 5000)); Z3 = pick(R(30000, 60000, 5000)); rr = pick([0.03, 0.04, 0.05, 0.06, 0.08]); cost = pick(R(90000, 150000, 5000)) }
+      const p1 = Z1 / (1 + rr), p2 = Z2 / (1 + rr) ** 2, p3 = Z3 / (1 + rr) ** 3, PV = p1 + p2 + p3
+      return { text: `Firma zvažuje stroj za ${cz(cost)} Kč. Přinese zisk ${cz(Z1)} Kč za rok, ${cz(Z2)} Kč za dva roky a ${cz(Z3)} Kč za tři roky. Úroková míra je ${fmt(rr * 100)} %.`, steps: [
+        n('Současná hodnota zisku za 1 rok', p1, 'Z₁/(1 + r)', `${cz(Z1)} / ${fmt(1 + rr, 2)} = ${fmt(p1)}`, 'Peníze za rok mají dnes menší cenu, dělím jedna plus úrok.'),
+        n('Současná hodnota zisku za 2 roky', p2, 'Z₂/(1 + r)²', `${cz(Z2)} / ${fmt(1 + rr, 2)}² = ${fmt(p2)}`, 'Za dva roky se diskontuje dvakrát: na druhou.', [[Z2 / (1 + rr), 'Za dva roky děl (1 + r) na druhou.']]),
+        n('Současná hodnota zisku za 3 roky', p3, 'Z₃/(1 + r)³', `${cz(Z3)} / ${fmt(1 + rr, 2)}³ = ${fmt(p3)}`, 'Na třetí.'),
+        n('Celková současná hodnota PV', PV, 'PV = součet', `${fmt(p1)} + ${fmt(p2)} + ${fmt(p3)} = ${fmt(PV)}`, 'Sečtu všechny diskontované zisky.'),
+        ch('Má firma stroj koupit?', PV > cost ? ['Ano, PV je vyšší než cena', 'Ne, PV je nižší než cena'] : ['Ne, PV je nižší než cena', 'Ano, PV je vyšší než cena'], 0, `PV = ${fmt(PV)} Kč, cena ${cz(cost)} Kč. ${PV > cost ? 'Investice se vyplatí.' : 'Investice se nevyplatí.'}`, 'Kupuj, když dnešní hodnota budoucích zisků přesahuje cenu.'),
+      ] }
+    } },
+  ],
+}

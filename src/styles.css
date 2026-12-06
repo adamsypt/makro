@@ -276,3 +276,14 @@ p { margin: 0; }
 .bigcard.calc .num.res.done { animation: numpop .5s cubic-bezier(.2, .9, .3, 1.3) both; }
 .bigcard.calc .sub { animation: rise .5s ease both; text-align: left; margin: 4px 0 0; }
 @media (prefers-reduced-motion: reduce) { .kick, .fig path.halo, .fig .shiftarrow, .bigcard.calc .line, .bigcard.calc .num, .bigcard.calc .num.res.done { animation: none; } .fig .shiftarrow { stroke-dashoffset: 0; } }
+
+/* varianty písemky */
+.variants { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font: 400 .82rem var(--f-body); color: var(--muted); }
+.variants > span { flex-basis: 100%; }
+.vchip { display: grid; justify-items: center; gap: 1px; min-width: 56px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; font: 800 1rem var(--f-display); }
+.vchip small { font: 400 .68rem var(--f-mono); color: var(--muted); }
+.vchip.ok { border-color: var(--good); } .vchip.ok small { color: var(--good); }
+.vchip.no { border-color: var(--shift); } .vchip.no small { color: var(--shift); }
+.vchip:hover { border-color: var(--accent); }
+.modebtn { background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; display: grid; gap: 4px; min-height: 44px; width: 100%; }
+.modebtn b { font: 700 .98rem var(--f-display); } .modebtn small { color: var(--muted); font-size: .82rem; }
