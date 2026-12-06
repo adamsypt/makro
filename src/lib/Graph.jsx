@@ -57,7 +57,7 @@ const COL = { a: 'var(--gA)', s: 'var(--gS)', g: 'var(--gG)', k: 'var(--gK)' }
 let mkSeq = 0
 
 /** ax: [xl, yl, xs, ys]; curves: [{id,k,p,l,c}]; eq: [[a,b,label,col,idx]]; pts: [{x,y,l,c}] */
-export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = false, onGrab, fresh = [], animKey = 0 }) {
+export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = false, onGrab, fresh = [], animKey = 0, hot = null, arrow = false }) {
   const [xl, yl, xs = '', ys = ''] = ax
   const mk = 'mk' + (dark ? 'd' : 'l')
   const style = dark
@@ -77,6 +77,9 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
         <marker id={mk} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
           <path d="M0,0L8,4L0,8z" fill="var(--gK)" />
         </marker>
+        <marker id={mk + 's'} viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0,0L8,4L0,8z" fill="var(--gS)" />
+        </marker>
       </defs>
       <line x1={X(0)} y1={Y(0)} x2={X(10.4)} y2={Y(0)} stroke="var(--gK)" strokeWidth="1.4" markerEnd={`url(#${mk})`} />
       <line x1={X(0)} y1={Y(0)} x2={X(0)} y2={Y(10.3)} stroke="var(--gK)" strokeWidth="1.4" markerEnd={`url(#${mk})`} />
@@ -95,26 +98,34 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
         const lx = p.e ? Math.min(X(p.e[0]) + 4, 306) : 0
         return (
           <g key={c.id}>
-            <path key={fresh.includes(c.id) ? 'n' + animKey : 'p'} className={fresh.includes(c.id) ? (c.c === 's' || c.c === 'g' ? 'fadein' : 'draw') : ''} d={p.d} fill="none" stroke={col} strokeWidth="2.4" strokeDasharray={c.c === 's' || c.c === 'g' ? '7 4' : undefined} opacity={c.a ?? 1} pathLength={fresh.includes(c.id) && c.c !== 's' && c.c !== 'g' ? 1 : undefined} />
+            {hot === c.id && <path d={p.d} fill="none" stroke={col} strokeWidth="12" opacity=".28" className="halo" />}
+            <path key={fresh.includes(c.id) ? 'n' + animKey : 'p'} className={(fresh.includes(c.id) ? (c.c === 's' || c.c === 'g' ? 'fadein' : 'draw') : '') + (hot === c.id ? ' hot' : '')} d={p.d} fill="none" stroke={col} strokeWidth={hot === c.id ? 3.6 : 2.4} strokeDasharray={c.c === 's' || c.c === 'g' ? '7 4' : undefined} opacity={c.a ?? 1} pathLength={fresh.includes(c.id) && c.c !== 's' && c.c !== 'g' ? 1 : undefined} />
             {movable.includes(c.id) && (
               <path className="grab" d={p.d} fill="none" stroke="transparent" strokeWidth="18" onPointerDown={(e) => onGrab && onGrab(c.id, e)} />
             )}
             {p.e && c.l && (
-              <text x={lx} y={Y(p.e[1]) - 5} textAnchor={lx > 290 ? 'end' : 'start'} fontSize="10.5" fontWeight="700" fill={col} fontFamily="JetBrains Mono,monospace" opacity={c.a ?? 1}>
+              <text x={lx} y={Y(p.e[1]) - 5} textAnchor={lx > 290 ? 'end' : 'start'} fontSize={hot === c.id ? 13 : 10.5} className={hot === c.id ? 'hotl' : ''} fontWeight="700" fill={col} fontFamily="JetBrains Mono,monospace" opacity={c.a ?? 1}>
                 {c.l}
               </text>
             )}
           </g>
         )
       })}
+      {(() => {
+        if (!arrow || eq.length < 2) return null
+        const a = inter(byId[eq[0][0]], byId[eq[0][1]]), b = inter(byId[eq[eq.length - 1][0]], byId[eq[eq.length - 1][1]])
+        if (!a || !b) return null
+        const mx = (X(a[0]) + X(b[0])) / 2 + (Y(a[1]) - Y(b[1])) * 0.35, my = (Y(a[1]) + Y(b[1])) / 2 + (X(b[0]) - X(a[0])) * 0.35
+        return <path key={'ar' + animKey} className="shiftarrow" d={`M${X(a[0])},${Y(a[1])}Q${mx},${my} ${X(b[0])},${Y(b[1])}`} fill="none" stroke="var(--gS)" strokeWidth="2.2" markerEnd={`url(#${mk}s)`} pathLength="1" />
+      })()}
       {eq.map(([a, b, lab, col = 'a', idx = ''], i) => {
         const q = inter(byId[a], byId[b])
         if (!q) return null
         const [x, y] = q, cc = COL[col]
         return (
           <g key={'e' + i}>
-            <line x1={X(x)} y1={Y(y)} x2={X(x)} y2={Y(0)} stroke={cc} strokeDasharray="2 3" />
-            <line x1={X(x)} y1={Y(y)} x2={X(0)} y2={Y(y)} stroke={cc} strokeDasharray="2 3" />
+            <line x1={X(x)} y1={Y(y)} x2={X(x)} y2={Y(0)} stroke={cc} strokeDasharray="2 3" className="proj" />
+            <line x1={X(x)} y1={Y(y)} x2={X(0)} y2={Y(y)} stroke={cc} strokeDasharray="2 3" className="proj" />
             <circle cx={X(x)} cy={Y(y)} r="4.5" fill={cc} className="eqdot" key={'d' + animKey + i} />
             {dark && <circle cx={X(x)} cy={Y(y)} r="4.5" fill="none" stroke={cc} className="eqring" key={'r' + animKey + i} />}
             {lab && (

@@ -35,51 +35,129 @@ function Thumb({ kind }) {
   )
 }
 
-/** Animovaný obrázek scény: nové křivky se nakreslí, známé se plynule posunou */
-function FigView({ scene, sc }) {
+const strip = (w) => w.replace(/[^\p{L}\p{N}/]/gu, '')
+const KICK = [
+  [/^doprava$/i, '→ doprava'], [/^doleva$/i, '← doleva'], [/^nahoru$/i, '↑ nahoru'], [/^dol[ůu]$/i, '↓ dolů'],
+  [/^(roste|rostou|vzroste|vzrostou|vyleze|stoupnou|stoupne|přibude)$/i, '↑ roste'], [/^(klesá|klesne|klesnou|klesají)$/i, '↓ klesá'],
+  [/^stagflace$/i, '⚠ stagflace'], [/^vytěsnění$/i, '⚠ vytěsnění'], [/^(rovnováha|rovnováhu)$/i, '● rovnováha'], [/^svislá$/i, '│ svislá'],
+  [/^strmější$/i, '∠ strmější'], [/^(půjčuje|půjčku|půjčka|půjčí)$/i, '💸 půjčka'], [/^(spoří|spoření)$/i, '🏦 spoření'], [/^(schodek)$/i, '− schodek'],
+  [/^(kontrola|kontrolu)$/i, '✓ kontrola'], [/^(investuj|investovat)$/i, '✓ investuj'], [/^(pozor)$/i, '⚠ pozor'], [/^(chyba|chyták)$/i, '✗ chyba'],
+]
+const TRIG = /^(doprava|doleva|posune|posouvá|otočí|vyleze|strmější|nahoru|dol[ůu])$/i
+
+/** index právě mluveného slova */
+const curWord = (words, t) => { if (!words || !words.length) return -1; const i = words.findIndex((w) => t < w[1]); return i < 0 ? words.length - 1 : i }
+
+/** Křivka, o které se právě mluví: „A D“ = AD, „S R A S“ = SRAS, „S“ = S (jen velká písmena) */
+function hotCurve(words, t, curves) {
+  const i = curWord(words, t)
+  if (i < 0) return null
+  const ids = curves.map((c) => [c.id, strip((c.l || c.id).split(/[(₁₂]/)[0]).toUpperCase()])
+  for (let n = 4; n >= 1; n--) {
+    if (i - n + 1 < 0) continue
+    const seg = words.slice(i - n + 1, i + 1).map((w) => strip(w[2]))
+    if (seg.some((x) => !x)) continue
+    const j = seg.join('')
+    if (!/^[A-Z/]+$/.test(j)) continue
+    const hit = ids.find(([, l]) => l === j)
+    if (hit) return hit[0]
+  }
+  return null
+}
+
+/** Velký štítek, který vyskočí na klíčové slovo */
+function Kicker({ words, t, playing }) {
+  const i = curWord(words, t)
+  if (!playing || i < 0) return null
+  let last = null
+  for (let j = Math.max(0, i - 12); j <= i; j++) {
+    const w = strip(words[j][2]).toLowerCase()
+    const k = KICK.find(([re]) => re.test(w))
+    if (k && t - words[j][0] < 2.2) last = [j, k[1]]
+  }
+  if (!last) return null
+  return <div className="kick" key={last[0]}>{last[1]}</div>
+}
+
+/** Číselná karta: řádky se odkrývají postupně, výsledek se napočítá */
+function CalcView({ scene, sc, t, dur, playing }) {
+  const lines = scene.card.big.split('\n'), n = lines.length
+  const all = !playing || !dur
+  const rAt = (i) => dur * (0.06 + (0.7 * i) / Math.max(1, n))
+  const shown = all ? n : lines.filter((_, i) => t >= rAt(i)).length
+  const fmtN = (v, d, sp) => v.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/ /g, sp ? ' ' : '')
+  const render = (line, i) => {
+    const eq = line.lastIndexOf('=')
+    let head = line, res = null
+    if (eq > 0) {
+      const tail = line.slice(eq + 1).trim(), m = tail.match(/^(−|-)?(\d+(?: \d{3})*)(?:,(\d+))?\s*([%A-Za-zČ-ž]*)$/)
+      if (m) {
+        const v = parseFloat((m[2].replace(/ /g, '') + (m[3] ? '.' + m[3] : '')) * (m[1] ? -1 : 1)), d = m[3] ? m[3].length : 0
+        const k = all ? 1 : Math.min(1, Math.max(0, (t - rAt(i)) / 0.9)), e = 1 - (1 - k) ** 3
+        res = { txt: (m[1] && e > 0 ? '−' : '') + fmtN(Math.abs(v) * e, d, m[2].includes(' ')) + (m[4] ? ' ' + m[4] : ''), done: k >= 1 }
+        head = line.slice(0, eq + 1)
+      }
+    }
+    const parts = head.split(/(\d+(?: \d{3})*(?:,\d+)?)/)
+    return (
+      <>
+        {parts.map((p, j) => (j % 2 ? <em className="num" key={j}>{p}</em> : <span key={j}>{p}</span>))}
+        {res && <em className={'num res' + (res.done ? ' done' : '')}>{res.txt}</em>}
+      </>
+    )
+  }
+  return (
+    <div className="bigcard calc" key={'c' + sc}>
+      <div className={'big' + (scene.card.o ? ' o' : '')}>
+        {lines.slice(0, shown).map((l, i) => (
+          <div key={i} className={'line' + (i === shown - 1 ? ' cur' : ' old')}>{render(l, i)}</div>
+        ))}
+        {shown < n && <div className="line ghost">…</div>}
+      </div>
+      {(all || t >= dur * 0.82) && <div className="sub">{scene.card.sub}</div>}
+    </div>
+  )
+}
+
+/** Animovaný obrázek scény: křivky se posunou přesně na slovo, nové se nakreslí */
+function FigView({ scene, sc, t, dur, words, playing }) {
   const prev = useRef({})
-  const [curves, setCurves] = useState([])
-  const [fresh, setFresh] = useState([])
+  const [st, setSt] = useState(null)
   useEffect(() => {
-    if (scene.card) { prev.current = {}; return }
+    if (scene.card) { prev.current = {}; setSt(null); return }
     const target = {}
     scene.fig.cur.forEach((x) => (target[x.id] = x))
-    const from = {}, nw = []
-    for (const [id, t] of Object.entries(target)) {
+    const from = {}, fresh = []
+    for (const [id, tg] of Object.entries(target)) {
       const base = id.replace(/[₁₂12]$/, '')
-      const pr = prev.current[id] || prev.current[base] || (t.k === 'BL' && prev.current.BL) || (t.k === 'V' && id.startsWith('S') && prev.current.SI) || null
-      from[id] = pr ? { ...t, p: pr.p, m: pr.m ?? t.m } : t
-      if (!pr) nw.push(id)
+      // odkud se křivka hýbe: z minulé scény, a když jsme do scény skočili, z její základní křivky (AD₁ vyjede z AD)
+      const pr = prev.current[id] || prev.current[base] || (tg.k === 'BL' && prev.current.BL) || (tg.k === 'V' && id.startsWith('S') && prev.current.SI) || (base !== id && target[base]) || (tg.k === 'BL' && id !== 'BL' && target.BL) || null
+      from[id] = pr ? { ...tg, p: pr.p, m: pr.m ?? tg.m } : tg
+      if (!pr) fresh.push(id)
     }
-    setFresh(nw)
-    const t0 = performance.now(), dur = REDUCE() ? 1 : 1400
-    let raf
-    const frame = (now) => {
-      const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
-      const c2 = {}
-      for (const id in target) {
-        const a = from[id], b = target[id]
-        c2[id] = { ...b, p: a.p + (b.p - a.p) * e, m: b.m != null ? a.m + (b.m - a.m) * e : undefined }
-      }
-      prev.current = c2
-      setCurves(Object.values(c2))
-      if (k < 1) raf = requestAnimationFrame(frame)
-    }
-    raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
-  }, [scene])
-  if (scene.card)
-    return (
-      <div className="bigcard" key={'c' + sc}>
-        <div className={'big' + (scene.card.o ? ' o' : '')}>
-          {scene.card.big.split('\n').map((l, i) => (
-            <span key={i} className="line" style={{ '--i': i }}>{l}<br /></span>
-          ))}
-        </div>
-        <div className="sub">{scene.card.sub}</div>
-      </div>
-    )
-  return <Graph ax={scene.fig.ax} curves={curves} eq={scene.fig.eq} pts={scene.fig.pts} dark fresh={fresh} animKey={sc} />
+    const moves = Object.keys(target).some((id) => from[id].p !== target[id].p || (target[id].m != null && from[id].m !== target[id].m))
+    // kdy se má posun stát: na první „doprava / doleva / posune…“, jinak po 0,9 s
+    let at = 0.9
+    if (words && words.length) { const w = words.find((x) => x[0] > 0.4 && TRIG.test(strip(x[2]))); if (w) at = Math.min(w[0], (dur || 99) * 0.65) }
+    setSt({ from, target, fresh, at, moves })
+    prev.current = target
+  }, [scene]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (scene.card) return <CalcView scene={scene} sc={sc} t={t} dur={dur} playing={playing} />
+  if (!st) return null
+  const reduce = REDUCE()
+  const k = !playing || reduce ? 1 : Math.min(1, Math.max(0, (t - st.at) / 1.2)), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
+  const curves = Object.keys(st.target).map((id) => {
+    const a = st.from[id], b = st.target[id], mv = a.p !== b.p || (b.m != null && a.m !== b.m)
+    // posunutá (oranžová) křivka se vynoří až s pohybem, do té doby leží schovaná pod původní
+    return { ...b, p: a.p + (b.p - a.p) * e, m: b.m != null ? a.m + (b.m - a.m) * e : undefined, a: mv && b.c === 's' ? Math.min(1, 0.1 + e * 1.2) : b.a }
+  })
+  const hot = playing ? hotCurve(words, t, curves) : null
+  return (
+    <>
+      <Graph ax={scene.fig.ax} curves={curves} eq={scene.fig.eq} pts={scene.fig.pts} dark fresh={st.fresh} animKey={sc} hot={hot} arrow={st.moves && k >= 1} />
+      <Kicker words={words} t={t} playing={playing} />
+    </>
+  )
 }
 
 /** Segment časové osy, který se plní po dobu scény */
@@ -104,8 +182,7 @@ function Seg({ active, done, ms, playing, onClick, flex }) {
 function Spoken({ text, words, t, playing }) {
   if (!words || !words.length) return <div className="spoken"><span className={playing ? 'now' : ''}>{text}</span></div>
   // ukazuj jen větu, ve které jsme (plus zbytek řádku), ať to není zeď textu
-  let cur = words.findIndex((w) => t < w[1])
-  if (cur < 0) cur = words.length - 1
+  const cur = curWord(words, t)
   const isEnd = (w) => /[.?!]$/.test(w[2])
   let a = cur
   while (a > 0 && !isEnd(words[a - 1])) a--
@@ -180,6 +257,9 @@ export function Videos({ pos, setPos, seen, setSeen, goTest, active, autoplay, c
       const useSys = voiceK !== 'off' && sysVoice
       sDone = !useSys
       const tm = setTimeout(() => { tDone = true; advance() }, dur)
+      const t0 = performance.now()
+      const tick2 = () => { if (!alive) return; setT(((performance.now() - t0) / 1000) * rate); raf = requestAnimationFrame(tick2) }
+      setT(0); raf = requestAnimationFrame(tick2)
       if (useSys) {
         speechSynthesis.cancel()
         const u = new SpeechSynthesisUtterance(scene.say || scene.cap)
@@ -257,7 +337,7 @@ export function Videos({ pos, setPos, seen, setSeen, goTest, active, autoplay, c
         <audio ref={audioRef} preload="auto" />
         <div className="ph"><span>Díl {E.s.split(' ')[0]} · {E.t}</span><span className="dots">{E.scenes.map((_, i) => <i key={i} className={i < sc ? 'done' : i === sc ? 'now' : ''} />)}</span><span>scéna {sc + 1}/{E.scenes.length}</span></div>
         <div className="stage">
-          <div className="fig" key={'f' + ep}><FigView scene={scene} sc={sc} /></div>
+          <div className="fig" key={'f' + ep}><FigView scene={scene} sc={sc} t={t} dur={tk ? tk.dur : sceneDur(scene) / 1000} words={tk && tk.w} playing={playing} /></div>
           <div className="caps" key={'k' + key}>
             <div className="key">{E.s}</div>
             <div className="cap">{scene.cap}</div>

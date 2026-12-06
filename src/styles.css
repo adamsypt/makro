@@ -251,3 +251,28 @@ p { margin: 0; }
   .player.live, .caps .key, .caps .cap, .caps .sub, .bigcard .line, .bigcard .sub, .spoken, .fig path.draw, .fig path.fadein, .fig .eqdot, .fig .eqring, .player.live .ctl .b.main, .ep, .check.pop, .confetti i { animation: none; }
   .fig path.draw { stroke-dashoffset: 0; }
 }
+
+/* ---------- video: akce ---------- */
+@keyframes kick { 0% { opacity: 0; transform: translateY(10px) scale(.7) rotate(-4deg); } 55% { transform: translateY(0) scale(1.08) rotate(1deg); } 100% { opacity: 1; transform: none; } }
+@keyframes halo { 0%, 100% { opacity: .18; } 50% { opacity: .4; } }
+@keyframes lineIn { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes numpop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.fig { position: relative; }
+.kick { position: absolute; top: 10px; right: 12px; z-index: 2; padding: 6px 14px; border-radius: 999px; background: #ffa06a; color: #0f1a2e; font: 800 1.05rem var(--f-display); box-shadow: 0 6px 20px rgba(255, 160, 106, .45); animation: kick .45s cubic-bezier(.2, .9, .3, 1.3) both, fadeIn .3s 1.7s reverse both; pointer-events: none; }
+.fig path.hot { filter: drop-shadow(0 0 6px currentColor); transition: stroke-width .15s; }
+.fig path.halo { animation: halo 1s ease-in-out infinite; }
+.fig text.hotl { font-size: 13px; }
+.fig .proj { stroke-dasharray: 2 3; }
+.fig .shiftarrow { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawIn .7s ease-out both; }
+.bigcard.calc { place-content: start center; padding: 18px 16px; }
+.bigcard.calc .big { display: grid; gap: 8px; justify-items: start; text-align: left; font-size: clamp(15px, 1.9vw, 21px); line-height: 1.45; }
+.bigcard.calc .line { display: block; padding: 6px 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); animation: lineIn .45s ease both; transition: opacity .4s, transform .4s; }
+.bigcard.calc .line.old { opacity: .5; transform: scale(.94); transform-origin: left center; }
+.bigcard.calc .line.cur { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); }
+.bigcard.calc .line.ghost { opacity: .35; animation: none; }
+.bigcard.calc .num { font-style: normal; color: #fff; display: inline-block; animation: numpop .5s cubic-bezier(.2, .9, .3, 1.3) both; }
+.bigcard.calc .big.o .num { color: #fff; }
+.bigcard.calc .num.res { color: #ffa06a; font-weight: 800; padding: 0 6px; margin-left: 6px; border-radius: 6px; background: rgba(255, 160, 106, .15); animation: none; }
+.bigcard.calc .num.res.done { animation: numpop .5s cubic-bezier(.2, .9, .3, 1.3) both; }
+.bigcard.calc .sub { animation: rise .5s ease both; text-align: left; margin: 4px 0 0; }
+@media (prefers-reduced-motion: reduce) { .kick, .fig path.halo, .fig .shiftarrow, .bigcard.calc .line, .bigcard.calc .num, .bigcard.calc .num.res.done { animation: none; } .fig .shiftarrow { stroke-dashoffset: 0; } }
