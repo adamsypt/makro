@@ -1,4 +1,6 @@
 import { fmt, pick, R } from '../lib/util.js'
+import { GENS2 } from './examples2.js'
+export { TAHAK2 } from './examples2.js'
 
 // n(q, a, h, w, l, m): číselný krok (h vzorec, w dosazení, l lidsky, m [[chybná hodnota, proč]])
 const n = (q, a, h, w, l, m = []) => ({ q, a, h, w, l, m })
@@ -6,7 +8,7 @@ const n = (q, a, h, w, l, m = []) => ({ q, a, h, w, l, m })
 const ch = (q, opts, a, w, l) => ({ q, opts, a, w, l })
 const cz = (x) => x.toLocaleString('cs-CZ')
 
-export const GENS = {
+const GENS1 = {
   uspory: [
     { topic: 'Národní účty a úspory', src: 'cv. 3, př. 1', ep: 2, sc: 3, gen(r) {
       let C = 500, I = 100, G_ = 300, Tn = 200, Tp = 150, TR = 100, Yv = 1000
@@ -157,11 +159,18 @@ export const GENS = {
   ],
 }
 
+export const GENS = { ...GENS1, ...GENS2 }
+
 export const TOPICS = [
-  { k: 'quiz', t: 'Testové otázky', max: 2.5, ep: 0, hint: '5 otázek po 0,5 b' },
-  { k: 'asad', t: 'Model AS-AD', max: 2.5, ep: 1, hint: 'posuň křivku' },
-  { k: 'uspory', t: 'Spotřeba a úspory', max: 5, ep: 2, hint: 'graf 2 b + výpočet 3 b' },
-  { k: 'invest', t: 'Investice a trh fondů', max: 5, ep: 3, hint: 'graf 2 b + výpočet 3 b' },
-  { k: 'penize', t: 'Peníze a trh peněz', max: 5, ep: 4, hint: 'graf 2 b + výpočet 3 b' },
-  { k: 'open', t: 'Malá otevřená ekonomika', max: 5, ep: 5, hint: 'graf 2 b + výpočet 3 b' },
+  { k: 'quiz', t: 'Testové otázky', max: 2.5, ep: 0, hint: '5 otázek po 0,5 b', test: 1 },
+  { k: 'asad', t: 'Model AS-AD', max: 2.5, ep: 1, hint: 'posuň křivku', test: 1 },
+  { k: 'uspory', t: 'Spotřeba a úspory', max: 5, ep: 2, hint: 'graf 2 b + výpočet 3 b', test: 1 },
+  { k: 'invest', t: 'Investice a trh fondů', max: 5, ep: 3, hint: 'graf 2 b + výpočet 3 b', test: 1 },
+  { k: 'penize', t: 'Peníze a trh peněz', max: 5, ep: 4, hint: 'graf 2 b + výpočet 3 b', test: 1 },
+  { k: 'open', t: 'Malá otevřená ekonomika', max: 5, ep: 5, hint: 'graf 2 b + výpočet 3 b', test: 1 },
+  { k: 'quiz2', t: 'Testové otázky', max: 5, ep: null, hint: '5 otázek po 1 b', test: 2 },
+  { k: 'solow', t: 'Solowův model', max: 5, ep: null, hint: 'cv. 8 · graf 2 b + výpočet 3 b', test: 2 },
+  { k: 'trhzbozi', t: 'Trh zboží a multiplikátory', max: 5, ep: null, hint: 'cv. 9 · graf 2 b + výpočet 3 b', test: 2 },
+  { k: 'islm', t: 'Model IS-LM', max: 5, ep: null, hint: 'cv. 10 · graf 2 b + výpočet 3 b', test: 2 },
+  { k: 'mf', t: 'Mundell-Fleming', max: 5, ep: null, hint: 'cv. 11 · graf 2 b + výpočet 3 b', test: 2 },
 ]

@@ -21,3 +21,21 @@ export const QPOOL = [
   { q: 'MPC + MPS se rovná:', o: ['1', '0', 'MPC', 'r'], x: 'Každá koruna navíc se buď utratí (MPC), nebo uspoří (MPS).', ep: 2 },
   { q: 'Poptávka po penězích roste, když:', o: ['roste Y nebo klesá úrok', 'klesá Y', 'roste úrok', 'rostou povinné rezervy'], x: 'Víc transakcí = víc peněz. Nižší úrok = držet hotovost míň bolí.', ep: 4 },
 ]
+
+// 2. písemka (1 b za otázku)
+export const QPOOL2 = [
+  { q: 'Zvýšení míry úspor v Solowově modelu způsobí:', o: ['vyšší k* a y*, ale růst se zrychlí jen dočasně', 'trvale vyšší tempo růstu', 'nižší k*', 'žádnou změnu stálého stavu'], x: 'sf(k) jde nahoru, nový stálý stav má vyšší k* a y*. Ve stálém stavu je ale růst na pracovníka zase nulový (resp. g).', ep: null },
+  { q: 'Zvýšení míry růstu populace n v Solowově modelu:', o: ['sníží k* i y*', 'zvýší k*', 'nemá vliv na k*', 'zvýší y*'], x: 'Přímka (δ+n)k je strmější, průsečík je vlevo. Víc lidí se dělí o stejný kapitál.', ep: null },
+  { q: 'Stálý stav v Solowově modelu je tam, kde:', o: ['s·f(k) = (δ + n)·k', 's·f(k) > (δ + n)·k', 'k = 0', 'y = c'], x: 'Investice přesně nahradí opotřebení a vybaví nové pracovníky, kapitál na pracovníka se nemění.', ep: null },
+  { q: 'Zlaté pravidlo akumulace kapitálu maximalizuje:', o: ['spotřebu na pracovníka ve stálém stavu', 'produkt na pracovníka', 'míru úspor', 'investice'], x: 'Hledá se k*, kde MPK = δ + n (+ g). Víc kapitálu by zvedlo y, ale ještě víc by stálo jeho udržení.', ep: null },
+  { q: 'Výdajový multiplikátor vládních nákupů m_G je:', o: ['1/(1 − c)', 'c/(1 − c)', '−c/(1 − c)', '1 − c'], x: 'Každá koruna G se utratí, z ní c se utratí znovu atd.: 1 + c + c² + … = 1/(1 − c).', ep: null },
+  { q: 'Daňový multiplikátor m_T je:', o: ['−c/(1 − c)', '1/(1 − c)', 'c', '−1'], x: 'Daň nejdřív sníží spotřebu jen o c·ΔT, pak se to násobí. Je záporný a v absolutní hodnotě menší než m_G.', ep: null },
+  { q: 'Model IS-LM předpokládá:', o: ['fixní cenovou hladinu, uzavřenou ekonomiku a exogenní nabídku peněz', 'pružné ceny', 'otevřenou ekonomiku s plovoucím kurzem', 'dlouhé období'], x: 'Je to krátkodobý model: P je dané, M určuje centrální banka, ekonomika je uzavřená.', ep: null },
+  { q: 'Křivka IS zachycuje:', o: ['kombinace r a Y, při kterých je rovnováha na trhu zboží', 'rovnováhu na trhu peněz', 'nabídku peněz', 'rovnováhu na trhu práce'], x: 'Nižší úrok = vyšší investice = vyšší Y. Proto je IS klesající.', ep: null },
+  { q: 'Křivka LM je rostoucí, protože:', o: ['vyšší Y zvýší poptávku po penězích, a při stejné nabídce musí vzrůst úrok', 'vyšší úrok zvyšuje produkt', 'centrální banka zvyšuje M s produktem', 'ceny rostou s produktem'], x: 'Trh peněz: M/P = L(r, Y). Víc transakcí při stejných penězích = dražší peníze.', ep: null },
+  { q: 'Fiskální expanze v IS-LM (G ↑):', o: ['zvýší Y i r, část investic se vytěsní', 'zvýší Y a sníží r', 'sníží Y', 'nemění r'], x: 'IS doprava: Y i r rostou. Vyšší úrok sníží investice, proto Y vzroste míň než o ΔG/(1−c).', ep: null },
+  { q: 'V Mundell-Flemingově modelu s plovoucím kurzem je fiskální politika:', o: ['neúčinná: mění jen kurz a NX', 'účinná', 'účinnější než měnová', 'účinná jen při vysoké mobilitě kapitálu'], x: 'LM* je svislá, takže IS* hýbe jen kurzem. Měna posílí a NX klesne o tolik, o kolik vzrostlo G.', ep: null },
+  { q: 'V Mundell-Flemingově modelu s plovoucím kurzem měnová expanze (M ↑):', o: ['oslabí měnu, zvýší NX a Y', 'posílí měnu a sníží Y', 'nemění Y', 'zvýší úrok'], x: 'LM* doprava: víc peněz, měna oslabí, export roste a s ním Y.', ep: null },
+  { q: 'Při pevném kurzu v Mundell-Flemingově modelu platí:', o: ['fiskální politika je účinná, měnová neúčinná', 'měnová je účinná, fiskální neúčinná', 'obě jsou neúčinné', 'obě jsou účinné'], x: 'Centrální banka musí kurz bránit změnou M, takže LM* se přizpůsobí IS*. Vlastní měnová politika nefunguje.', ep: null },
+  { q: 'Mundell-Flemingův model předpokládá:', o: ['malou otevřenou ekonomiku, r = r*, fixní ceny', 'uzavřenou ekonomiku', 'pružné ceny', 'r > r*'], x: 'Je to IS-LM pro malou otevřenou ekonomiku s dokonalou mobilitou kapitálu.', ep: null },
+]

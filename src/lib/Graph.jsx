@@ -1,10 +1,13 @@
 // Společný grafový motor: křivky v souřadnicích 0–10, SVG 320×262.
-// k: D klesající, U rostoucí, V svislá (p = x), H vodorovná (p = y), BL rozpočtová přímka (px, py, m; p = rovnoběžný posun)
+// k: D klesající, U rostoucí, V svislá (p = x), H vodorovná (p = y), BL rozpočtová přímka (px, py, m; p = rovnoběžný posun),
+// SQ odmocninová křivka sf(k) (p = výška), RAY přímka z počátku (δ+n)k (p = sklon)
 const KF = {
   D: (c) => (x) => 9 - 0.8 * (x - c.p),
   U: (c) => (x) => 1 + 0.8 * (x - c.p),
   H: (c) => () => c.p,
   BL: (c) => (x) => c.py - c.m * (x - c.px - c.p),
+  SQ: (c) => (x) => (2.2 + 0.3 * c.p) * Math.sqrt(Math.max(x, 0)),
+  RAY: (c) => (x) => (0.9 + 0.12 * c.p) * x,
 }
 const fn = (c) => (c.k === 'V' ? null : KF[c.k](c))
 export const X = (x) => 52 + x * 25.5
@@ -152,5 +155,9 @@ export const AX = {
   mm: ['M/P (reálné peníze)', 'r (úrok)', 'M/P', 'r'],
   ext: ['NX (čistý export)', 'ε (reálný kurz, ↑ = silnější měna)', 'NX', 'ε'],
   mz: ['C₁ (spotřeba dnes)', 'C₂ (spotřeba zítra)', 'C₁', 'C₂'],
+  so: ['k (kapitál na pracovníka)', 'i (investice na pracovníka)', 'k*', 'i'],
+  il: ['Y (produkt)', 'r (úroková míra)', 'Y', 'r'],
+  mf: ['Y (produkt)', 'ε (kurz, ↑ = silnější měna)', 'Y', 'ε'],
 }
+export const dirWordFor = (k, d) => (k === 'SQ' ? (d > 0 ? 'nahoru' : 'dolů') : k === 'RAY' ? (d > 0 ? 'strměji (nahoru)' : 'plošeji (dolů)') : d > 0 ? 'doprava' : 'doleva')
 export const c = (id, k, p, l, col = 'a', extra = {}) => ({ id, k, p, l, c: col, ...extra })

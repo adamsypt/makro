@@ -22,14 +22,14 @@ export default function App() {
 
   const goVideo = (ep, sc = 0) => { setTab('videa'); setPos({ ep, sc }); setPending({ play: true }); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const goTest = (mode) => { setTab('test'); setPending({ test: mode }) }
-  const seenCount = Object.keys(seen).length, best = LS.get('m2v_best', 0)
+  const seenCount = Object.keys(seen).length, best = LS.get('m2v_best', 0), best2 = LS.get('m2v_best2', 0)
 
   return (
     <>
       <header>
         <div className="head">
           <div className="toprow">
-            <h1>Makro 2 videa a test<small>oprava 1. písemky</small></h1>
+            <h1>Makro 2 videa a test<small>1. a 2. písemka</small></h1>
             <span className="deadline">pá 11. 12. · 11:00 · P 384 · potřebuješ 12,5 z 25</span>
           </div>
           <div className="navrow">
@@ -39,7 +39,8 @@ export default function App() {
             </nav>
             <div className="stats">
               <span><b>{seenCount}</b>/{EPS.length} videí</span>
-              <span>nejlepší písemka <b>{best ? fmt(best, 1) : '–'}</b>/25</span>
+              <span>1. písemka <b>{best ? fmt(best, 1) : '–'}</b>/25</span>
+              <span>2. písemka <b>{best2 ? fmt(best2, 1) : '–'}</b>/25</span>
             </div>
           </div>
         </div>
@@ -52,7 +53,7 @@ export default function App() {
           <Test goVideo={goVideo} pending={pending && pending.test} clearPending={() => setPending(null)} onResult={() => bump((x) => x + 1)} />
         </div>
       </main>
-      <footer className="foot">Podle podkladů z cvičení 2 až 6 (makP, VUT FP). Výsledky a rozkoukaná videa se ukládají jen v tomhle prohlížeči.</footer>
+      <footer className="foot">Podle podkladů z cvičení 2 až 6 (1. písemka) a 8 až 11 (2. písemka), makP, VUT FP. Výsledky a rozkoukaná videa se ukládají jen v tomhle prohlížeči.</footer>
     </>
   )
 }

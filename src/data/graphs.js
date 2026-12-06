@@ -6,6 +6,9 @@ export const GB = {
   LF: { ax: AX.lf, cur: [c('S', 'V', 5, 'S'), c('I(r)', 'D', 0, 'I(r)')], movable: ['S', 'I(r)'], eq: ['S', 'I(r)'], ef: ['r', 'objem I'] },
   MM: { ax: AX.mm, cur: [c('(M/P)ˢ', 'V', 5, '(M/P)ˢ'), c('L(r,Y)', 'D', 0, 'L(r,Y)')], movable: ['(M/P)ˢ', 'L(r,Y)'], eq: ['(M/P)ˢ', 'L(r,Y)'], ef: ['r'] },
   EX: { ax: AX.ext, cur: [c('S − I', 'V', 5, 'S − I'), c('NX(ε)', 'D', 0, 'NX(ε)')], movable: ['S − I', 'NX(ε)'], eq: ['S − I', 'NX(ε)'], ef: ['ε (síla měny)', 'NX'] },
+  SO: { ax: AX.so, cur: [c('sf(k)', 'SQ', 0, 'sf(k)'), c('(δ+n)k', 'RAY', 0, '(δ+n)k')], movable: ['sf(k)', '(δ+n)k'], eq: ['sf(k)', '(δ+n)k'], ef: ['k*', 'y*'] },
+  IL: { ax: AX.il, cur: [c('IS', 'D', 0, 'IS'), c('LM', 'U', 0, 'LM')], movable: ['IS', 'LM'], eq: ['IS', 'LM'], ef: ['Y', 'r'] },
+  MF: { ax: AX.mf, cur: [c('IS*', 'D', 0, 'IS*'), c('LM*', 'V', 5, 'LM*')], movable: ['IS*', 'LM*'], eq: ['IS*', 'LM*'], ef: ['ε (síla měny)', 'Y'] },
 }
 // Úkol "posuň křivku": topic (klíč tématu), market, q, ans:{curve,dir,eff}, d:[proč křivka, proč směr, proč efekty], ep, sc
 const g = (topic, market, q, curve, dir, eff, d, ep, sc) => ({ kind: 'shift', topic, market, q, ans: { curve, dir, eff }, d, ep, sc })
@@ -48,5 +51,26 @@ export const BL = [
   b('Oba příjmy Y₁ i Y₂ klesnou o 20 %.', 'dovnitr', ['↓', '↓'], ['Příjmy posouvají přímku rovnoběžně, sklon (úrok) zůstává.', 'Míň příjmů = rovnoběžně dovnitř.', 'Obě maxima klesají.'], 9),
 ]
 
-export const graphsFor = (topic) => [...GR.filter((x) => x.topic === topic), ...BL.filter((x) => x.topic === topic)]
+// 2. písemka: Solow (cv. 8), trh zboží / IS (cv. 9), IS-LM (cv. 10), Mundell-Fleming (cv. 11). f = vzorec do vysvětlení.
+const g2 = (topic, market, q, curve, dir, eff, d, f) => ({ kind: 'shift', topic, market, q, ans: { curve, dir, eff }, d, f, ep: null, sc: 0 })
+export const GR2 = [
+  g2('solow', 'SO', 'Míra úspor s vzroste.', 'sf(k)', 1, ['↑', '↑'], ['Úspory určují, kolik se investuje na pracovníka: i = s·f(k). Hýbe se investiční křivka sf(k).', 'Vyšší s = při každém k se investuje víc = křivka jde nahoru.', 'Průsečík s (δ+n)k je víc vpravo: k* roste a s ním y* = f(k*). Růst se ale zrychlí jen dočasně, ve stálém stavu je zase nulový (resp. g).'], 's·f(k*) = (δ + n)·k*'),
+  g2('solow', 'SO', 'Míra růstu populace n vzroste.', '(δ+n)k', 1, ['↓', '↓'], ['n je v přímce (δ+n)k: kolik investic je potřeba, aby kapitál na pracovníka neklesal. Hýbe se přímka.', 'Vyšší n = přímka strmější.', 'Průsečík je víc vlevo: k* klesá a y* klesá. Víc lidí se dělí o stejný kapitál.'], 'Δk = s·f(k) − (δ + n)·k'),
+  g2('solow', 'SO', 'Míra opotřebení kapitálu δ vzroste.', '(δ+n)k', 1, ['↓', '↓'], ['δ je v přímce (δ+n)k. Hýbe se přímka.', 'Vyšší δ = na udržení kapitálu je třeba víc investic = přímka strmější.', 'k* klesá, y* klesá.'], 'Δk = s·f(k) − (δ + n)·k'),
+  g2('solow', 'SO', 'Míra úspor s klesne.', 'sf(k)', -1, ['↓', '↓'], ['Úspory určují investice na pracovníka i = s·f(k). Hýbe se sf(k).', 'Nižší s = křivka dolů.', 'Průsečík vlevo: k* i y* klesnou.'], 's·f(k*) = (δ + n)·k*'),
+  g2('trhzbozi', 'IL', 'Vláda zvýší vládní výdaje G.', 'IS', 1, ['↑', '↑'], ['G je výdaj na trhu zboží. Trh zboží = křivka IS.', 'Při každém úroku je rovnovážný produkt vyšší o ΔG·1/(1−c): IS doprava.', 'Y roste a r roste. Vyšší r část investic vytěsní, takže Y vzroste míň než multiplikátor slibuje.'], 'm_G = 1/(1 − c)'),
+  g2('trhzbozi', 'IL', 'Vláda zvýší daně T.', 'IS', -1, ['↓', '↓'], ['Daně snižují disponibilní důchod a spotřebu C. Trh zboží = IS.', 'Spotřeba klesne o c·ΔT, produkt o c·ΔT/(1−c): IS doleva.', 'Y klesá a r klesá.'], 'm_T = −c/(1 − c)'),
+  g2('trhzbozi', 'IL', 'Vláda zvýší transfery TR.', 'IS', 1, ['↑', '↑'], ['Transfery zvyšují disponibilní důchod a spotřebu. Trh zboží = IS.', 'Spotřeba vzroste o c·ΔTR: IS doprava.', 'Y roste a r roste.'], 'm_TR = c/(1 − c)'),
+  g2('trhzbozi', 'IL', 'Firmy jsou pesimistické a sníží autonomní investice I.', 'IS', -1, ['↓', '↓'], ['Investice jsou výdaj na trhu zboží. Trh zboží = IS.', 'Méně výdajů při každém úroku: IS doleva.', 'Y klesá a r klesá.'], 'm_I = 1/(1 − c)'),
+  g2('islm', 'IL', 'Centrální banka sníží peněžní zásobu M.', 'LM', -1, ['↓', '↑'], ['Peníze patří na trh peněz. Trh peněz = křivka LM.', 'Méně reálných peněz M/P = při každém Y je úrok vyšší = LM doleva nahoru.', 'r roste, dražší úvěry sníží investice a Y klesá.'], 'M/P = L(r, Y)'),
+  g2('islm', 'IL', 'Centrální banka zvýší peněžní zásobu M.', 'LM', 1, ['↑', '↓'], ['Peníze = trh peněz = LM.', 'Víc reálných peněz = LM doprava dolů.', 'r klesá, investice rostou, Y roste. Měnová expanze.'], 'M/P = L(r, Y)'),
+  g2('islm', 'IL', 'Cenová hladina P klesne, M je stejné.', 'LM', 1, ['↑', '↓'], ['Nižší P znamená víc reálných peněz M/P. Trh peněz = LM.', 'Víc reálných peněz = LM doprava.', 'r klesá a Y roste. Takhle vzniká klesající křivka AD.'], 'M/P ↑ → LM doprava'),
+  g2('islm', 'IL', 'Vláda zvýší vládní výdaje G (sleduj vytěsnění).', 'IS', 1, ['↑', '↑'], ['G je výdaj na trhu zboží = IS.', 'IS doprava.', 'Y i r rostou. Část investic vyšší úrok vytěsní, proto Y vzroste míň než o ΔG/(1−c).'], 'm_G = 1/(1 − c)'),
+  g2('mf', 'MF', 'Plovoucí kurz: vláda zvýší daně T.', 'IS*', -1, ['↓', '='], ['Daně mění spotřebu, tedy trh zboží = IS*.', 'Méně výdajů = IS* doleva.', 'LM* je svislá (Y určuje jen M/P při r*), takže Y se nezmění. Měna jen oslabí (ε klesne) a vyšší NX nahradí chybějící spotřebu. Fiskální politika je při plovoucím kurzu neúčinná.'], 'LM*: M/P = L(r*, Y) → Y dané'),
+  g2('mf', 'MF', 'Plovoucí kurz: vláda zvýší vládní výdaje G.', 'IS*', 1, ['↑', '='], ['G = výdaj na trhu zboží = IS*.', 'IS* doprava.', 'Y se nezmění, měna posílí (ε roste) a NX klesne přesně o ΔG: úplné vytěsnění exportu.'], 'IS*: Y = C + I(r*) + G + NX(ε)'),
+  g2('mf', 'MF', 'Plovoucí kurz: centrální banka zvýší peněžní zásobu M.', 'LM*', 1, ['↓', '↑'], ['Peníze = trh peněz = LM*.', 'Víc M/P = LM* doprava.', 'Měna oslabí (ε klesá), NX roste a Y roste. Měnová politika je při plovoucím kurzu účinná.'], 'M/P ↑ → Y ↑ při r*'),
+  g2('mf', 'MF', 'Plovoucí kurz: centrální banka sníží peněžní zásobu M.', 'LM*', -1, ['↑', '↓'], ['Peníze = LM*.', 'Méně M/P = LM* doleva.', 'Měna posílí, NX klesne, Y klesne.'], 'M/P ↓ → Y ↓ při r*'),
+  g2('mf', 'MF', 'Plovoucí kurz: vláda zavede dovozní clo.', 'IS*', 1, ['↑', '='], ['Clo zvýší NX při každém kurzu = trh zboží = IS*.', 'IS* doprava.', 'Y se nezmění (LM* svislá), měna posílí tak, aby NX klesl zpátky. Clo obchodní bilanci nezlepší.'], 'NX(ε) ↑ → IS* doprava'),
+]
+export const graphsFor = (topic) => [...GR.filter((x) => x.topic === topic), ...GR2.filter((x) => x.topic === topic), ...BL.filter((x) => x.topic === topic)]
 export const dirWord = (d) => (d > 0 ? 'doprava' : 'doleva')
