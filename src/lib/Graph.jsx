@@ -57,7 +57,7 @@ const COL = { a: 'var(--gA)', s: 'var(--gS)', g: 'var(--gG)', k: 'var(--gK)' }
 let mkSeq = 0
 
 /** ax: [xl, yl, xs, ys]; curves: [{id,k,p,l,c}]; eq: [[a,b,label,col,idx]]; pts: [{x,y,l,c}] */
-export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = false, onGrab }) {
+export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = false, onGrab, fresh = [], animKey = 0 }) {
   const [xl, yl, xs = '', ys = ''] = ax
   const mk = 'mk' + (dark ? 'd' : 'l')
   const style = dark
@@ -95,7 +95,7 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
         const lx = p.e ? Math.min(X(p.e[0]) + 4, 306) : 0
         return (
           <g key={c.id}>
-            <path d={p.d} fill="none" stroke={col} strokeWidth="2.4" strokeDasharray={c.c === 's' || c.c === 'g' ? '7 4' : undefined} opacity={c.a ?? 1} />
+            <path key={fresh.includes(c.id) ? 'n' + animKey : 'p'} className={fresh.includes(c.id) ? (c.c === 's' || c.c === 'g' ? 'fadein' : 'draw') : ''} d={p.d} fill="none" stroke={col} strokeWidth="2.4" strokeDasharray={c.c === 's' || c.c === 'g' ? '7 4' : undefined} opacity={c.a ?? 1} pathLength={fresh.includes(c.id) && c.c !== 's' && c.c !== 'g' ? 1 : undefined} />
             {movable.includes(c.id) && (
               <path className="grab" d={p.d} fill="none" stroke="transparent" strokeWidth="18" onPointerDown={(e) => onGrab && onGrab(c.id, e)} />
             )}
@@ -115,7 +115,8 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
           <g key={'e' + i}>
             <line x1={X(x)} y1={Y(y)} x2={X(x)} y2={Y(0)} stroke={cc} strokeDasharray="2 3" />
             <line x1={X(x)} y1={Y(y)} x2={X(0)} y2={Y(y)} stroke={cc} strokeDasharray="2 3" />
-            <circle cx={X(x)} cy={Y(y)} r="4.5" fill={cc} />
+            <circle cx={X(x)} cy={Y(y)} r="4.5" fill={cc} className="eqdot" key={'d' + animKey + i} />
+            {dark && <circle cx={X(x)} cy={Y(y)} r="4.5" fill="none" stroke={cc} className="eqring" key={'r' + animKey + i} />}
             {lab && (
               <text x={X(x) + 7} y={Y(y) + 15} fontSize="10.5" fontWeight="700" fill={cc} fontFamily="JetBrains Mono,monospace">
                 {lab}
