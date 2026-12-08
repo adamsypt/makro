@@ -74,3 +74,23 @@ export const GR2 = [
 ]
 export const graphsFor = (topic) => [...GR.filter((x) => x.topic === topic), ...GR2.filter((x) => x.topic === topic), ...BL.filter((x) => x.topic === topic)]
 export const dirWord = (d) => (d > 0 ? 'doprava' : 'doleva')
+
+// ---------- popisky os a křivek (úloha „nejdřív popiš, pak posouvej“) ----------
+const nrm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '').replace(/[₀₁₂]/g, (m) => '012'['₀₁₂'.indexOf(m)]).replace(/ˢ/g, 's').replace(/[−–]/g, '-').replace(/[·×]/g, '').replace(/δ/g, 'd').replace(/ε/g, 'e').replace(/[„“"'’]/g, '')
+const CUR_ALIAS = {
+  AD: ['ad', 'agregatnipoptavka', 'poptavka'], SRAS: ['sras', 'sas', 'kratkodobanabidka', 'kratkodobaas'], LRAS: ['lras', 'las', 'dlouhodobanabidka', 'dlouhodobaas'],
+  S: ['s', 'uspory', 'narodniuspory'], I: ['i', 'i(r)', 'investice'], MS: ['m/p', '(m/p)s', 'm/ps', 'ms', 'nabidkapenez', '(m/p)'], L: ['l', 'l(r,y)', 'md', 'poptavkapopenezich', 'l(r)'],
+  SI: ['s-i', 's−i', 'si', 'uspory-investice'], NX: ['nx', 'nx(e)', 'cistyexport'], BL: ['rozpocet', 'rozpoctovaprimka', 'bl', 'rozpoctoveomezeni', 'rozpoctovaprimka'],
+  'sf(k)': ['sf(k)', 'sf', 'i', 'investice', 's*f(k)', 'sfk'], '(δ+n)k': ['(d+n)k', 'd+n', '(d+n)*k', 'opotrebeni', 'd+nk', '(d+n)'],
+  IS: ['is'], LM: ['lm'], 'IS*': ['is*', 'is'], 'LM*': ['lm*', 'lm'],
+}
+// stejné křivky pod názvy, které používají testové grafy
+Object.assign(CUR_ALIAS, { '(M/P)ˢ': CUR_ALIAS.MS, 'L(r,Y)': CUR_ALIAS.L, 'I(r)': CUR_ALIAS.I, 'S − I': CUR_ALIAS.SI, 'NX(ε)': CUR_ALIAS.NX })
+const AX_ALIAS = [
+  [/^Y /, ['y', 'produkt', 'hdp', 'duchod']], [/^P /, ['p', 'cenovahladina', 'ceny', 'cena']], [/^S, I/, ['s,i', 'si', 's/i', 'fondy', 'zapujcitelnefondy', 'uspory,investice', 'usporyainvestice', 's;i']],
+  [/^r /, ['r', 'urok', 'realnyurok', 'urokovamira', 'urokmira']], [/^M\/P/, ['m/p', 'realnepenize', 'penize', 'm', 'mp']], [/^NX/, ['nx', 'cistyexport', 'export']],
+  [/^ε/, ['e', 'kurz', 'realnykurz', 'epsilon', 'menovykurz']], [/^C₁/, ['c1', 'spotrebadnes', 'spotreba1']], [/^C₂/, ['c2', 'spotrebazitra', 'spotreba2']],
+  [/^k /, ['k', 'kapital', 'kapitalnapracovnika']], [/^i /, ['i', 'investice', 'investicenapracovnika', 'sf(k)']],
+]
+export const curveOk = (id, label, v) => { const n = nrm(v); if (!n) return false; const set = new Set([...(CUR_ALIAS[id] || []), nrm(label), nrm((label || '').split('(')[0]), nrm(id)]); set.delete(''); return set.has(n) }
+export const axisOk = (label, v) => { const n = nrm(v); if (!n) return false; const al = (AX_ALIAS.find(([re]) => re.test(label)) || [0, []])[1]; const set = new Set([...al, nrm(label), nrm(label.split(' (')[0]), nrm((label.match(/\((.*)\)/) || [0, ''])[1])]); set.delete(''); return set.has(n) }

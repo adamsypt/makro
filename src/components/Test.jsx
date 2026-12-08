@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Graph, dirWordFor } from '../lib/Graph.jsx'
-import { GB, GR, GR2, BL, BLBASE, BLTR, graphsFor } from '../data/graphs.js'
+import { Graph, dirWordFor, CIRC } from '../lib/Graph.jsx'
+import { GB, GR, GR2, BL, BLBASE, BLTR, graphsFor, curveOk, axisOk } from '../data/graphs.js'
 import { GENS, TOPICS, TAHAK2 } from '../data/examples.js'
 import { QPOOL, QPOOL2 } from '../data/quiz.js'
 import { EPS } from '../data/episodes.js'
@@ -18,7 +18,7 @@ const kindOf = (g, id) => (g.kind === 'bl' ? 'BL' : (GB[g.market].cur.find((x) =
 // ---------- stavba částí ----------
 function graphPart(list, max, title) {
   const g = pick(list)
-  return { kind: 'graph', t: title || g.q, max, gi: gi(g), gm: { id: null, p: 0 }, tr: null, eff: {}, pts: 0, done: false, fb: null, pickd: false }
+  return { kind: 'graph', t: title || g.q, max, gi: gi(g), gm: { id: null, p: 0 }, tr: null, eff: {}, pts: 0, done: false, fb: null, pickd: false, lab: { v: {}, tries: 0, ok: false, got: 0, bad: [] } }
 }
 function exPart(k, rnd, max) {
   const list = GENS[k], i = Math.floor(Math.random() * list.length), pc = list[i].gen(rnd)
@@ -92,10 +92,48 @@ function buildCurves(p, showCorrect) {
   return { ax: m.ax, cur, eq, pts: [], movable: p.done ? [] : m.movable }
 }
 
+/** Krok 0: popiš osy a křivky. Teprve pak se dá s grafem hýbat. */
+function LabelStep({ p, update, items, scale }) {
+  const lab = p.lab
+  const set = (k, v) => update((pp) => { pp.lab.v[k] = v; pp.lab.bad = [] })
+  const check = (reveal) => update((pp) => {
+    const L = pp.lab
+    if (reveal) { items.forEach((it) => { L.v[it.k] = it.show }); L.ok = true; L.got = 0; L.bad = []; L.tries++; return }
+    L.tries++
+    L.bad = items.filter((it) => !it.ok(L.v[it.k] || '')).map((it) => it.k)
+    if (!L.bad.length) { L.ok = true; L.got = L.tries === 1 ? 0.5 : L.tries === 2 ? 0.25 : 0 }
+  })
+  return (
+    <div className="labstep">
+      <p className="q small">Nejdřív popiš graf: co je na osách a jak se jmenují křivky. Zkratky stačí (třeba „r“ místo „úroková míra“). Za popis je {fmt(0.5 * scale, 2)} b, na druhý pokus polovina.</p>
+      <div className="labgrid">
+        {items.map((it) => (
+          <label key={it.k} className={'labrow' + (lab.bad.includes(it.k) ? ' no' : '')}>
+            <span className={'labk ' + (it.col || '')}>{it.t}</span>
+            <input value={lab.v[it.k] || ''} autoComplete="off" spellCheck={false} aria-label={it.t} onChange={(e) => set(it.k, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') check(false) }} />
+          </label>
+        ))}
+      </div>
+      {lab.bad.length > 0 && <div className="fb"><div className="no">✗ Špatně nebo chybí: {lab.bad.map((k) => items.find((it) => it.k === k).t).join(', ')}. {lab.tries === 1 ? 'Druhý pokus je za polovinu.' : 'Můžeš si nechat popisky ukázat (0 b).'}</div></div>}
+      <div className="row">
+        <button className="btn" onClick={() => check(false)}>Zkontrolovat popisky</button>
+        {lab.tries >= 2 && <button className="btn ghost" onClick={() => check(true)}>Ukázat popisky (0 b)</button>}
+      </div>
+    </div>
+  )
+}
+
 function GraphPart({ p, update, goVideo, training, onNew }) {
   const g = ALLG[p.gi], isBL = g.kind === 'bl', ef = isBL ? BLBASE.ef : GB[g.market].ef
   const scale = p.max / 2.5
   const cv = buildCurves(p, p.done)
+  const labeled = p.lab ? p.lab.ok : true
+  const baseCur = isBL ? [{ id: 'BL', l: 'rozpočet', c: 'a' }] : GB[g.market].cur
+  const labItems = [
+    { k: 'ax0', t: 'Vodorovná osa (x)', show: cv.ax[0].split(' (')[0], ok: (v) => axisOk(cv.ax[0], v) },
+    { k: 'ax1', t: 'Svislá osa (y)', show: cv.ax[1].split(' (')[0], ok: (v) => axisOk(cv.ax[1], v) },
+    ...baseCur.map((c, i) => ({ k: 'c:' + c.id, t: `Křivka ${CIRC[i]}`, col: c.c === 's' ? 's' : 'a', show: c.l, ok: (v) => curveOk(c.id, c.l, v) })),
+  ]
   const dirWord = (d, id = g.ans.curve) => dirWordFor(kindOf(g, id), d)
   const vert = (id) => ['SQ', 'RAY'].includes(kindOf(g, id))
   const lim = p.gm.id && kindOf(g, p.gm.id) === 'SQ' ? 2 : 3
@@ -119,17 +157,18 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
       const per = ef.length === 2 ? 0.5 : 1
       const okE = ef.map((x, i) => !giveUp && pp.eff[i] === a.eff[i])
       let raw = 0, lines = []
+      if (pp.lab) { raw += pp.lab.got; lines.push(pp.lab.got > 0 ? { ok: true, t: `✓ Popis os a křivek (${fmt(pp.lab.got * scale, 2)} b)` } : { ok: false, t: '✗ Popis os a křivek: 0 b (na písemce je graf bez popisu za nulu).' }) }
       if (giveUp) {
         lines.push({ ok: false, t: isBL ? `Řešení: přímka se ${BLTR[a.tr].l}. ` : `Řešení: ${a.curve} jde ${dirWord(a.dir)}. `, tail: ef.map((x, i) => `${x} ${a.eff[i]}`).join(', ') + '. Za tuhle část 0 b.' })
       } else if (isBL) {
         const okT = pp.tr === a.tr
-        raw += okT ? 1.5 : 0
-        lines.push(okT ? { ok: true, t: `✓ Přímka se ${BLTR[a.tr].l} (${fmt(1.5 * scale, 2)} b)` } : { ok: false, t: `✗ Přímka se ${BLTR[a.tr].l}, ne „${BLTR[pp.tr].l}“.` })
+        raw += okT ? 1 : 0
+        lines.push(okT ? { ok: true, t: `✓ Přímka se ${BLTR[a.tr].l} (${fmt(1 * scale, 2)} b)` } : { ok: false, t: `✗ Přímka se ${BLTR[a.tr].l}, ne „${BLTR[pp.tr].l}“.` })
       } else {
         const okC = pp.gm.id === a.curve, okD = okC && Math.sign(pp.gm.p) === a.dir
-        raw += (okC ? 1 : 0) + (okD ? 0.5 : 0)
-        lines.push(okC ? { ok: true, t: `✓ Správná křivka: ${a.curve} (${fmt(1 * scale, 2)} b)` } : { ok: false, t: `✗ Hýbe se ${a.curve}, ne ${pp.gm.id}.` })
-        if (okC) lines.push(okD ? { ok: true, t: `✓ Správný směr: ${dirWord(a.dir)} (${fmt(0.5 * scale, 2)} b)` } : { ok: false, t: `✗ Směr je opačně: ${a.curve} jde ${dirWord(a.dir)}.` })
+        raw += (okC ? 0.75 : 0) + (okD ? 0.25 : 0)
+        lines.push(okC ? { ok: true, t: `✓ Správná křivka: ${a.curve} (${fmt(0.75 * scale, 2)} b)` } : { ok: false, t: `✗ Hýbe se ${a.curve}, ne ${pp.gm.id}.` })
+        if (okC) lines.push(okD ? { ok: true, t: `✓ Správný směr: ${dirWord(a.dir)} (${fmt(0.25 * scale, 2)} b)` } : { ok: false, t: `✗ Směr je opačně: ${a.curve} jde ${dirWord(a.dir)}.` })
       }
       if (!giveUp) ef.forEach((x, i) => { if (okE[i]) raw += per; lines.push(okE[i] ? { ok: true, t: `✓ ${x} ${a.eff[i]} (${fmt(per * scale, 2)} b)` } : { ok: false, t: `✗ ${x}: správně ${a.eff[i]} (ty: ${pp.eff[i]})` }) })
       pp.pts = Math.round(raw * scale * 100) / 100
@@ -139,9 +178,9 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
   }
   return (
     <>
-      <div className="warnbox"><b>Jak na to:</b> {isBL ? '1) vyber, co se s rozpočtovou přímkou stane, 2) urči, co se stane s maximy. Body: pohyb přímky ' + fmt(1.5 * scale, 2) + ' b, každá veličina ' + fmt(0.5 * scale, 2) + ' b.' : `1) vyber křivku, která se hýbe, 2) chyť ji v grafu${vert(GB[g.market].movable[0]) ? ' (táhni nahoru nebo dolů)' : ''} nebo použij posuvník, 3) urči, co se stane. Body: křivka ${fmt(scale, 2)} b, směr ${fmt(0.5 * scale, 2)} b, veličiny dohromady ${fmt(scale, 2)} b.`}</div>
+      <div className="warnbox"><b>Jak na to:</b> 0) popiš osy a křivky ({fmt(0.5 * scale, 2)} b), {isBL ? '1) vyber, co se s rozpočtovou přímkou stane (' + fmt(1 * scale, 2) + ' b), 2) urči, co se stane s maximy (každá ' + fmt(0.5 * scale, 2) + ' b).' : `1) vyber křivku, která se hýbe (${fmt(0.75 * scale, 2)} b), 2) chyť ji v grafu${vert(GB[g.market].movable[0]) ? ' (táhni nahoru nebo dolů)' : ''} nebo použij posuvník (${fmt(0.25 * scale, 2)} b), 3) urči, co se stane (dohromady ${fmt(scale, 2)} b).`}</div>
       <p className="q">{g.q}</p>
-      {isBL ? (
+      {!labeled ? null : isBL ? (
         <div className="pick"><span>Co udělá rozpočtová přímka?</span>
           {Object.entries(BLTR).map(([k, t]) => (
             <button key={k} className={'chip' + (p.done ? (k === g.ans.tr ? ' ok' : p.tr === k ? ' no' : '') : '')} aria-pressed={p.tr === k} disabled={p.done} onClick={() => update((pp) => { pp.tr = k })}>{t.l}</button>
@@ -154,8 +193,9 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
           ))}
         </div>
       )}
-      <div className="graphbox"><Graph ax={cv.ax} curves={cv.cur} eq={cv.eq} pts={cv.pts} movable={cv.movable} onGrab={onGrab} /></div>
-      {!isBL && (
+      <div className="graphbox"><Graph ax={cv.ax} curves={cv.cur} eq={cv.eq} pts={cv.pts} movable={labeled ? cv.movable : []} onGrab={onGrab} blind={!labeled} /></div>
+      {!labeled && <LabelStep p={p} update={update} items={labItems} scale={scale} />}
+      {labeled && !isBL && (
         <div className="mover">
           <button className="btn ghost sm" disabled={!p.gm.id || p.done} onClick={() => setP(p.gm.p - 0.6)}>◀</button>
           <input type="range" min={-lim} max={lim} step="0.1" value={p.gm.p} disabled={!p.gm.id || p.done} aria-label="Posun křivky" onChange={(e) => setP(+e.target.value)} />
@@ -163,7 +203,7 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
           <span className="muted">{p.gm.id ? (Math.abs(p.gm.p) < 0.05 ? 'Posuň ji.' : `${p.gm.id} ${dirWord(p.gm.p, p.gm.id)}`) : 'Nejdřív vyber křivku.'}</span>
         </div>
       )}
-      <div className="eff"><span className="q small">Co se stane?</span>
+      {labeled && <div className="eff"><span className="q small">Co se stane?</span>
         {ef.map((nm, i) => (
           <div className="effrow" key={i}><b>{nm}</b>
             {['↑', '↓', '='].map((v) => (
@@ -173,7 +213,7 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
             ))}
           </div>
         ))}
-      </div>
+      </div>}
       {p.fb && (
         <div className="fb">
           {p.fb.lines.map((l, i) => typeof l === 'string' ? <div className="no" key={i}>{l}</div> : <div className={l.ok ? 'ok' : 'no'} key={i}>{l.t}{l.tail || ''}</div>)}
@@ -191,7 +231,7 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
           </div>
         </>
       ) : (
-        <div className="row"><button className="btn" onClick={() => check(false)}>Zkontrolovat</button><button className="btn ghost" onClick={() => check(true)}>Nevím, ukaž řešení</button></div>
+        labeled && <div className="row"><button className="btn" onClick={() => check(false)}>Zkontrolovat</button><button className="btn ghost" onClick={() => check(true)}>Nevím, ukaž řešení</button></div>
       )}
     </>
   )

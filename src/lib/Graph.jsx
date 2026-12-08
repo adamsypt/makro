@@ -57,8 +57,9 @@ const COL = { a: 'var(--gA)', s: 'var(--gS)', g: 'var(--gG)', k: 'var(--gK)' }
 let mkSeq = 0
 
 /** ax: [xl, yl, xs, ys]; curves: [{id,k,p,l,c}]; eq: [[a,b,label,col,idx]]; pts: [{x,y,l,c}] */
-export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = false, onGrab, fresh = [], animKey = 0, hot = null, arrow = false }) {
-  const [xl, yl, xs = '', ys = ''] = ax
+export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = false, onGrab, fresh = [], animKey = 0, hot = null, arrow = false, blind = false }) {
+  // blind: popisky schované, křivky jen očíslované (úloha „popiš osy a křivky“)
+  const [xl, yl, xs, ys] = blind ? ['? (vodorovná osa)', '? (svislá osa)', '', ''] : [ax[0], ax[1], ax[2] || '', ax[3] || '']
   const mk = 'mk' + (dark ? 'd' : 'l')
   const style = dark
     ? { '--gA': '#8fb4ff', '--gS': '#ffa06a', '--gG': '#6fe09a', '--gK': '#f2f5fb', '--gGrid': 'rgba(255,255,255,.12)' }
@@ -105,7 +106,7 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
             )}
             {p.e && c.l && (
               <text x={lx} y={Y(p.e[1]) - 5} textAnchor={lx > 290 ? 'end' : 'start'} fontSize={hot === c.id ? 13 : 10.5} className={hot === c.id ? 'hotl' : ''} fontWeight="700" fill={col} fontFamily="JetBrains Mono,monospace" opacity={c.a ?? 1}>
-                {c.l}
+                {blind ? CIRC[curves.indexOf(c)] || '?' : c.l}
               </text>
             )}
           </g>
@@ -128,7 +129,7 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
             <line x1={X(x)} y1={Y(y)} x2={X(0)} y2={Y(y)} stroke={cc} strokeDasharray="2 3" className="proj" />
             <circle cx={X(x)} cy={Y(y)} r="4.5" fill={cc} className="eqdot" key={'d' + animKey + i} />
             {dark && <circle cx={X(x)} cy={Y(y)} r="4.5" fill="none" stroke={cc} className="eqring" key={'r' + animKey + i} />}
-            {lab && (
+            {lab && !blind && (
               <text x={X(x) + 7} y={Y(y) + 15} fontSize="10.5" fontWeight="700" fill={cc} fontFamily="JetBrains Mono,monospace">
                 {lab}
               </text>
@@ -161,6 +162,7 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
   )
 }
 
+export const CIRC = ['①', '②', '③', '④', '⑤']
 export const AX = {
   asad: ['Y (produkt)', 'P (cenová hladina)', 'Y', 'P'],
   lf: ['S, I (zapůjčitelné fondy)', 'r (reálný úrok)', 'S=I', 'r'],
