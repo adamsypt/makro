@@ -115,6 +115,9 @@ export const GENS2 = {
   ],
 }
 
+// odkazy na scény videí 2. písemky
+;[['solow', 7, [5, 6]], ['trhzbozi', 8, [5, 4]], ['islm', 9, [6, 5]], ['mf', 10, [6, 5]]].forEach(([k, ep, scs]) => GENS2[k].forEach((g, i) => { g.ep = ep; g.sc = scs[i] ?? 0 }))
+
 export const TAHAK2 = [
   ['s·f(k*) = (δ + n)·k*', 'stálý stav; y* = (δ+n)k*/s, c* = (1 − s)·y*'],
   ['y = √k  →  k* = (s/(δ + n))²', 'Cobb-Douglas α = 0,5; zlaté pravidlo MPK = δ + n'],

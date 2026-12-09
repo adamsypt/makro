@@ -7,7 +7,9 @@ import { EPS } from '../data/episodes.js'
 import { fmt, pick, shuffle, num, close, LS, mmss, clone, withSeed } from '../lib/util.js'
 
 export const VARS = ['A', 'B', 'C', 'D', 'E']
-const varKey = (mode, v) => `${mode}:${v}`
+// kolo variant: po obnově testů se zvedne a varianty A–E mají nové zadání
+export const ROUND = 2
+const varKey = (mode, v) => `${mode}:${v}:k${ROUND}`
 
 const ALLG = [...GR, ...GR2, ...BL]
 const gi = (g) => ALLG.indexOf(g)
@@ -383,7 +385,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
     const hist = LS.get('m2v_hist', []), vb = LS.get('m2v_var', {}), fullMode = test === 1 ? 'full' : 'full2'
     const variants = (
       <div className="variants">
-        <span>Varianty na trénink dokola (stejné zadání pokaždé):</span>
+        <span>Varianty na trénink dokola · <b>kolo {ROUND}</b> (nové zadání, každá varianta pak pokaždé stejná):</span>
         {VARS.map((v) => { const r = vb[varKey(fullMode, v)]; return (
           <button key={v} className={'vchip' + (r ? (r.best >= 12.5 ? ' ok' : ' no') : '')} onClick={() => start(fullMode, v)} title={r ? `${r.n}× odehráno` : 'ještě neodehráno'}>
             <b>{v}</b>{r ? <small>{fmt(r.best, 1)} b · {r.n}×</small> : <small>nová</small>}
@@ -406,7 +408,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
           ) : (
             <>
               <h2>2. písemka nanečisto: cvičení 8 až 11.</h2>
-              <p className="muted">5 testovek po 1 bodu (5 b) a čtyři příklady po 5 bodech: Solowův model, trh zboží s multiplikátory, IS-LM a Mundell-Fleming. U každého nejdřív graf (2 b), pak výpočet (3 b). K těmhle tématům nejsou videa, místo nich je u každého příkladu tahák se vzorci a vysvětlení po krocích.</p>
+              <p className="muted">5 testovek po 1 bodu (5 b) a čtyři příklady po 5 bodech: Solowův model, trh zboží s multiplikátory, IS-LM a Mundell-Fleming. U každého nejdřív popíšeš a posuneš graf (2 b), pak počítáš (3 b). Ke každému tématu je video (díly 6 až 10) a tahák se vzorci.</p>
             </>
           )}
           <div className="modes">

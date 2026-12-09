@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { EPS, sceneDur } from '../data/episodes.js'
-import { Graph } from '../lib/Graph.jsx'
+import { Graph, CIRC } from '../lib/Graph.jsx'
+import { curveOk, axisOk } from '../data/graphs.js'
 import { LS, mmss, shuffle } from '../lib/util.js'
 
 const BASE = import.meta.env.BASE_URL
@@ -27,6 +28,10 @@ function Thumb({ kind }) {
     lf: <><path d="M8 40V8M8 40h32" /><path d="M24 10v30" /><path d="M12 12l24 24" /></>,
     mm: <><path d="M8 40V8M8 40h32" /><path d="M22 10v30" /><path d="M32 10v30" strokeDasharray="3 3" /><path d="M12 14l24 22" /></>,
     ext: <><path d="M8 40V8M8 40h32" /><path d="M24 10v30" /><path d="M12 12l24 24" /><path d="M16 10v30" strokeDasharray="3 3" /></>,
+    so: <><path d="M8 40V8M8 40h32" /><path d="M8 40C14 24 24 18 38 14" /><path d="M8 40L38 20" strokeDasharray="3 3" /></>,
+    kc: <><path d="M8 40V8M8 40h32" /><path d="M8 40L38 10" strokeDasharray="3 3" /><path d="M8 30L38 16" /></>,
+    il: <><path d="M8 40V8M8 40h32" /><path d="M12 12l24 24" /><path d="M12 36l24-24" /><circle cx="24" cy="24" r="2.5" fill="currentColor" /></>,
+    mf: <><path d="M8 40V8M8 40h32" /><path d="M12 12l24 24" /><path d="M24 10v30" /><path d="M30 10v30" strokeDasharray="3 3" /></>,
   }[kind]
   return (
     <svg viewBox="0 0 48 48" className="thumb" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -42,8 +47,10 @@ const KICK = [
   [/^stagflace$/i, '⚠ stagflace'], [/^vytěsnění$/i, '⚠ vytěsnění'], [/^(rovnováha|rovnováhu)$/i, '● rovnováha'], [/^svislá$/i, '│ svislá'],
   [/^strmější$/i, '∠ strmější'], [/^(půjčuje|půjčku|půjčka|půjčí)$/i, '💸 půjčka'], [/^(spoří|spoření)$/i, '🏦 spoření'], [/^(schodek)$/i, '− schodek'],
   [/^(kontrola|kontrolu)$/i, '✓ kontrola'], [/^(investuj|investovat)$/i, '✓ investuj'], [/^(pozor)$/i, '⚠ pozor'], [/^(chyba|chyták)$/i, '✗ chyba'],
+  [/^(posílí|posílila)$/i, '💪 měna posílí'], [/^(oslabí|oslabila)$/i, '📉 měna oslabí'], [/^neúčinná$/i, '✗ neúčinná'], [/^(funguje|účinná)$/i, '✓ funguje'],
+  [/^multiplikátor$/i, '× multiplikátor'], [/^(nezmění|nezmění.)$/i, '= beze změny'], [/^(pětkrát)$/i, '× 5'], [/^(stálý)$/i, '● stálý stav'],
 ]
-const TRIG = /^(doprava|doleva|posune|posouvá|otočí|vyleze|strmější|nahoru|dol[ůu])$/i
+const TRIG = /^(doprava|doleva|posune|posouvá|otočí|vyleze|strmější|nahoru|dol[ůu]|taky)$/i
 
 /** index právě mluveného slova */
 const curWord = (words, t) => { if (!words || !words.length) return -1; const i = words.findIndex((w) => t < w[1]); return i < 0 ? words.length - 1 : i }
@@ -197,6 +204,51 @@ function Spoken({ text, words, t, playing }) {
   )
 }
 
+/** Na konci dílu: popiš graf z videa sám (osy a křivky), pak se popisky odkryjí */
+function LabelDrill({ E, ep }) {
+  const figs = E.scenes.filter((s) => s.fig).reverse(), nb = (s) => s.fig.cur.filter((c) => c.c !== 's').length
+  const sc = figs.find((s) => nb(s) >= 2) || figs.find((s) => nb(s) >= 1)
+  const [v, setV] = useState({})
+  const [bad, setBad] = useState(null)
+  const [ok, setOk] = useState(false)
+  const [tries, setTries] = useState(0)
+  useEffect(() => { setV({}); setBad(null); setOk(false); setTries(0) }, [ep])
+  if (!sc) return null
+  const base = sc.fig.cur.filter((c) => c.c !== 's')
+  const items = [
+    { k: 'ax0', t: 'Vodorovná osa', show: sc.fig.ax[0].split(' (')[0], ok: (x) => axisOk(sc.fig.ax[0], x) },
+    { k: 'ax1', t: 'Svislá osa', show: sc.fig.ax[1].split(' (')[0], ok: (x) => axisOk(sc.fig.ax[1], x) },
+    ...base.map((c, i) => ({ k: c.id, t: `Křivka ${CIRC[i]}`, show: c.k === 'BL' ? 'rozpočtová přímka' : c.l, ok: (x) => curveOk(c.id, c.l, x) })),
+  ]
+  const check = (reveal) => {
+    setTries((t) => t + 1)
+    if (reveal) { const all = {}; items.forEach((it) => (all[it.k] = it.show)); setV(all); setOk(true); setBad([]); return }
+    const b = items.filter((it) => !it.ok(v[it.k] || '')).map((it) => it.k)
+    setBad(b); if (!b.length) setOk(true)
+  }
+  return (
+    <div className="card drill">
+      <div className="tags"><span className="tag">Popiš graf z videa</span><span className="muted">bez popisu je graf na písemce za 0 b</span></div>
+      <div className="drillgrid">
+        <div className="graphbox"><Graph ax={sc.fig.ax} curves={base} eq={sc.fig.eq.filter((q) => base.some((c) => c.id === q[0]) && base.some((c) => c.id === q[1]))} pts={sc.fig.pts} blind={!ok} /></div>
+        <div className="labstep">
+          <p className="q small">{ok ? (tries <= 1 ? '✓ Napoprvé, výborně.' : '✓ Hotovo. Takhle to napiš i na písemce.') : 'Doplň, co je na osách a jak se jmenují křivky. Zkratky stačí.'}</p>
+          <div className="labgrid one">
+            {items.map((it) => (
+              <label key={it.k} className={'labrow' + (bad && bad.includes(it.k) ? ' no' : ok ? ' ok' : '')}>
+                <span className="labk">{it.t}</span>
+                <input value={v[it.k] || ''} disabled={ok} autoComplete="off" spellCheck={false} aria-label={it.t} onChange={(e) => { setV({ ...v, [it.k]: e.target.value }); setBad(null) }} onKeyDown={(e) => { if (e.key === 'Enter') check(false) }} />
+              </label>
+            ))}
+          </div>
+          {bad && bad.length > 0 && <div className="fb"><div className="no">✗ Ještě ne: {bad.map((k) => items.find((it) => it.k === k).t).join(', ')}.</div></div>}
+          {!ok && <div className="row"><button className="btn" onClick={() => check(false)}>Zkontrolovat</button>{tries >= 1 && <button className="btn ghost" onClick={() => check(true)}>Ukaž popisky</button>}</div>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Confetti() {
   if (REDUCE()) return null
   return <div className="confetti" aria-hidden="true">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--h': (i * 53) % 360, '--d': `${(i % 7) * 0.08}s`, '--r': `${(i * 71) % 360}deg` }} />)}</div>
@@ -320,18 +372,23 @@ export function Videos({ pos, setPos, seen, setSeen, goTest, active, autoplay, c
   return (
     <section>
       <div className="card">
-        <h2>Nejdřív si pusť videa. Každé má 1 až 3 minuty a na konci jednu otázku.</h2>
+        <h2>Nejdřív si pusť videa. Každé má 1 až 4 minuty, na konci jednu otázku a graf k popsání.</h2>
         <p className="muted">Graf se hýbe přesně ve chvíli, kdy se o něm mluví. Modrá = původní křivka, oranžová = posun. Přesně tak to kresli na papír.</p>
-        <div className="eplist">
-          {EPS.map((e, i) => (
-            <button key={i} className="ep" aria-current={i === ep} style={{ '--i': i }} onClick={() => { go(i, 0); playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
-              <Thumb kind={e.thumb} />
-              <b>{e.t}</b>
-              <small>{e.s} · {mmss(epDur(e, i) / 1000)}</small>
-              {seen[i] && <span className="seen">✓ zhlédnuto</span>}
-            </button>
-          ))}
-        </div>
+        {[1, 2].map((gr) => (
+          <div key={gr}>
+            <h3 className="epgrp">{gr}. písemka <small>{gr === 1 ? 'cvičení 2–6 · pá 11:00' : 'cvičení 8–11 · pá 12:00'}</small></h3>
+            <div className="eplist">
+              {EPS.map((e, i) => ((e.grp || 1) !== gr ? null : (
+                <button key={i} className="ep" aria-current={i === ep} style={{ '--i': i }} onClick={() => { go(i, 0); playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
+                  <Thumb kind={e.thumb} />
+                  <b>{e.t}</b>
+                  <small>{e.s} · {mmss(epDur(e, i) / 1000)}</small>
+                  {seen[i] && <span className="seen">✓ zhlédnuto</span>}
+                </button>
+              )))}
+            </div>
+          </div>
+        ))}
       </div>
       <div className={'player' + (playing ? ' live' : '')} ref={playerRef}>
         <audio ref={audioRef} preload="auto" />
@@ -385,6 +442,7 @@ export function Videos({ pos, setPos, seen, setSeen, goTest, active, autoplay, c
           )}
         </div>
       )}
+      {ended && <LabelDrill E={E} ep={ep} />}
     </section>
   )
 }

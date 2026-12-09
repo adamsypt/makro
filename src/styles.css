@@ -297,3 +297,18 @@ p { margin: 0; }
 .labrow .labk.s::before { background: var(--shift); }
 .labrow input { min-height: 40px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; font: 700 1rem var(--f-mono); background: var(--paper); color: var(--ink); }
 .labrow.no input { border-color: var(--bad, #c0392b); background: color-mix(in srgb, var(--bad, #c0392b) 8%, var(--paper)); }
+
+/* videa: seznam po písemkách, dopisování popisků, cvičení „popiš graf“ */
+.epgrp { font: 700 1rem var(--f-display); margin: 14px 0 8px; display: flex; gap: 10px; align-items: baseline; }
+.epgrp small { font: 400 .8rem var(--f-mono); color: var(--muted); }
+@keyframes writeIn { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px -4px -4px -4px); } }
+.fig text.writein { animation: writeIn .7s .15s steps(14, end) both; }
+.fig text.writein.d2 { animation-delay: .6s; }
+.fig text.writein.d3 { animation-delay: 1.15s; }
+.drill { border-left: 4px solid var(--accent); }
+.drillgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.drill .graphbox svg { max-height: 300px; }
+.labgrid.one { grid-template-columns: 1fr; }
+.labrow.ok input { border-color: var(--good); background: var(--good-soft); }
+@media (max-width: 720px) { .drillgrid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .fig text.writein { animation: none; } }

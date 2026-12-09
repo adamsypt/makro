@@ -85,12 +85,12 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
       <line x1={X(0)} y1={Y(0)} x2={X(10.4)} y2={Y(0)} stroke="var(--gK)" strokeWidth="1.4" markerEnd={`url(#${mk})`} />
       <line x1={X(0)} y1={Y(0)} x2={X(0)} y2={Y(10.3)} stroke="var(--gK)" strokeWidth="1.4" markerEnd={`url(#${mk})`} />
       {xl && (
-        <text x={X(10.4)} y={Y(0) + 20} textAnchor="end" fontSize="10.5" fontWeight="700" fill="var(--gK)" fontFamily="Source Sans 3,sans-serif">
+        <text className={dark ? 'writein' : undefined} x={X(10.4)} y={Y(0) + 20} textAnchor="end" fontSize="10.5" fontWeight="700" fill="var(--gK)" fontFamily="Source Sans 3,sans-serif">
           {xl}
         </text>
       )}
       {yl && (
-        <text x={X(0) + 7} y={Y(10.3) + 5} fontSize="10.5" fontWeight="700" fill="var(--gK)" fontFamily="Source Sans 3,sans-serif">
+        <text className={dark ? 'writein d2' : undefined} x={X(0) + 7} y={Y(10.3) + 5} fontSize="10.5" fontWeight="700" fill="var(--gK)" fontFamily="Source Sans 3,sans-serif">
           {yl}
         </text>
       )}
@@ -105,7 +105,7 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
               <path className="grab" d={p.d} fill="none" stroke="transparent" strokeWidth="18" onPointerDown={(e) => onGrab && onGrab(c.id, e)} />
             )}
             {p.e && c.l && (
-              <text x={lx} y={Y(p.e[1]) - 5} textAnchor={lx > 290 ? 'end' : 'start'} fontSize={hot === c.id ? 13 : 10.5} className={hot === c.id ? 'hotl' : ''} fontWeight="700" fill={col} fontFamily="JetBrains Mono,monospace" opacity={c.a ?? 1}>
+              <text x={lx} y={Y(p.e[1]) - 5} textAnchor={lx > 290 ? 'end' : 'start'} fontSize={hot === c.id ? 13 : 10.5} key={dark && fresh.includes(c.id) ? 'w' + animKey : 'l'} className={(hot === c.id ? 'hotl' : '') + (dark && fresh.includes(c.id) ? ' writein d3' : '')} fontWeight="700" fill={col} fontFamily="JetBrains Mono,monospace" opacity={c.a ?? 1}>
                 {blind ? CIRC[curves.indexOf(c)] || '?' : c.l}
               </text>
             )}
@@ -172,6 +172,7 @@ export const AX = {
   so: ['k (kapitál na pracovníka)', 'i (investice na pracovníka)', 'k*', 'i'],
   il: ['Y (produkt)', 'r (úroková míra)', 'Y', 'r'],
   mf: ['Y (produkt)', 'ε (kurz, ↑ = silnější měna)', 'Y', 'ε'],
+  kc: ['Y (produkt = důchod)', 'PE (plánované výdaje)', 'Y', 'PE'],
 }
 export const dirWordFor = (k, d) => (k === 'SQ' ? (d > 0 ? 'nahoru' : 'dolů') : k === 'RAY' ? (d > 0 ? 'strměji (nahoru)' : 'plošeji (dolů)') : d > 0 ? 'doprava' : 'doleva')
 export const c = (id, k, p, l, col = 'a', extra = {}) => ({ id, k, p, l, c: col, ...extra })

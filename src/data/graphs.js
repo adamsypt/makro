@@ -32,6 +32,15 @@ export const GR = [
   g('open', 'EX', 'Rohan: fiskální expanze prohloubí schodek rozpočtu.', 'S − I', -1, ['↑', '↓'], ['Schodek snižuje národní úspory S, tedy S − I.', 'S − I menší = doleva.', 'Měna posílí, NX klesá. Úrok se nemění, je daný světem, takže investice se nevytěsní.'], 5, 3),
   g('open', 'EX', 'Vláda zavede dovozní clo.', 'NX(ε)', 1, ['↑', '='], ['Clo omezí dovoz při každém kurzu = křivka NX(ε).', 'Při každém kurzu je NX vyšší = NX(ε) doprava.', 'S − I se nezměnilo, takže NX zůstane stejný. Jen měna posílí.'], 5, 4),
   g('open', 'EX', 'Světová úroková míra r* vzroste.', 'S − I', 1, ['↓', '↑'], ['Vyšší světový úrok sníží domácí investice I, tedy mění S − I.', 'I kleslo, S − I je větší = doprava.', 'Měna oslabí, NX roste.'], 5, 5),
+  g('asad', 'AS', 'Domácnosti začnou víc spořit a méně utrácet. Krátké období.', 'AD', -1, ['↓', '↓'], ['Spotřeba C je kus poptávky. Méně utrácení = hýbe se AD.', 'Méně nákupů = AD doleva.', 'Ceny i produkt klesnou. Dlouhodobě se Y vrátí na Y*, zůstanou nižší ceny.'], 1, 7),
+  g('asad', 'AS', 'Zahraničí víc nakupuje naše zboží (NX roste). Krátké období.', 'AD', 1, ['↑', '↑'], ['Čistý export NX je součást poptávky Y = C + I + G + NX. Hýbe se AD.', 'Víc nákupů = AD doprava.', 'Ceny i produkt rostou.'], 1, 4),
+  g('asad', 'AS', 'Odbory vyjednají vyšší nominální mzdy. Krátké období.', 'SRAS', -1, ['↑', '↓'], ['Mzdy jsou náklady firem. Náklady hýbou SRAS.', 'Vyšší náklady = SRAS doleva nahoru.', 'P roste a Y klesá: stagflace v malém.'], 1, 6),
+  g('invest', 'LF', 'Uzavřená ekonomika: firmy jsou pesimistické a chtějí investovat méně.', 'I(r)', -1, ['↓', '='], ['Chuť firem investovat = křivka I(r).', 'Méně investic při každém úroku = I(r) doleva.', 'Úrok klesne. Objem investic se nezmění, protože S je svislá a víc ani míň se půjčit nedá.'], 3, 6),
+  g('invest', 'LF', 'Uzavřená ekonomika: vláda sníží výdaje G, daně zůstanou.', 'S', 1, ['↓', '↑'], ['Nižší G zvýší národní úspory S = Y − C − G. Hýbe se S.', 'Víc úspor = S doprava.', 'Úrok klesá a firmy investují víc: opak vytěsnění.'], 3, 5),
+  g('penize', 'MM', 'Ekonomika je v recesi, důchod Y klesne.', 'L(r,Y)', -1, ['↓'], ['Méně nákupů = lidé potřebují méně peněz = poptávka L(r,Y).', 'Menší poptávka = L doleva.', 'Při stejné nabídce úrok klesne.'], 4, 5),
+  g('penize', 'MM', 'Centrální banka zvýší povinné minimální rezervy.', '(M/P)ˢ', -1, ['↑'], ['Vyšší rr sníží multiplikátor, banky půjčí míň a M klesne. Hýbe se nabídka.', 'Méně peněz = nabídka doleva.', 'Úrok roste.'], 4, 1),
+  g('open', 'EX', 'Domácnosti začnou méně spořit (S klesne).', 'S − I', -1, ['↑', '↓'], ['Úspory jsou v S − I. Hýbe se svislá čára.', 'S kleslo, S − I je menší = doleva.', 'Měna posílí a NX klesne: chybějící úspory se dovezou.'], 5, 2),
+  g('open', 'EX', 'Světová úroková míra r* klesne.', 'S − I', -1, ['↑', '↓'], ['Nižší světový úrok zvýší domácí investice I, mění se S − I.', 'I vzrostlo, S − I je menší = doleva.', 'Měna posílí, NX klesne.'], 5, 5),
   g('open', 'EX', 'Domácnosti začnou víc spořit (S roste).', 'S − I', 1, ['↓', '↑'], ['Úspory jsou v S − I. Hýbe se svislá čára.', 'S vzrostlo, S − I je větší = doprava.', 'Měna oslabí, NX roste: přebytek úspor jde ven.'], 5, 5),
 ]
 
@@ -72,6 +81,20 @@ export const GR2 = [
   g2('mf', 'MF', 'Plovoucí kurz: centrální banka sníží peněžní zásobu M.', 'LM*', -1, ['↑', '↓'], ['Peníze = LM*.', 'Méně M/P = LM* doleva.', 'Měna posílí, NX klesne, Y klesne.'], 'M/P ↓ → Y ↓ při r*'),
   g2('mf', 'MF', 'Plovoucí kurz: vláda zavede dovozní clo.', 'IS*', 1, ['↑', '='], ['Clo zvýší NX při každém kurzu = trh zboží = IS*.', 'IS* doprava.', 'Y se nezmění (LM* svislá), měna posílí tak, aby NX klesl zpátky. Clo obchodní bilanci nezlepší.'], 'NX(ε) ↑ → IS* doprava'),
 ]
+// další situace pro 2. písemku
+GR2.push(
+  g2('solow', 'SO', 'Míra růstu populace n klesne.', '(δ+n)k', -1, ['↑', '↑'], ['n je v přímce (δ+n)k. Hýbe se přímka.', 'Nižší n = přímka plošší.', 'Průsečík je víc vpravo: k* i y* rostou. Méně lidí se dělí o kapitál.'], 'Δk = s·f(k) − (δ + n)·k'),
+  g2('solow', 'SO', 'Míra opotřebení kapitálu δ klesne.', '(δ+n)k', -1, ['↑', '↑'], ['δ je v přímce (δ+n)k. Hýbe se přímka.', 'Nižší δ = na udržení stačí míň investic = přímka plošší.', 'k* i y* rostou.'], 'Δk = s·f(k) − (δ + n)·k'),
+  g2('trhzbozi', 'IL', 'Vláda sníží transfery TR.', 'IS', -1, ['↓', '↓'], ['Transfery mění disponibilní důchod a spotřebu. Trh zboží = IS.', 'Spotřeba klesne o c·ΔTR: IS doleva.', 'Y i r klesají.'], 'm_TR = c/(1 − c)'),
+  g2('trhzbozi', 'IL', 'Domácnosti jsou optimistické, autonomní spotřeba Cₐ vzroste.', 'IS', 1, ['↑', '↑'], ['Spotřeba je výdaj na trhu zboží = IS.', 'Víc výdajů při každém úroku: IS doprava.', 'Y i r rostou.'], 'm = 1/(1 − c)'),
+  g2('islm', 'IL', 'Cenová hladina P vzroste, M je stejné.', 'LM', -1, ['↓', '↑'], ['Vyšší P = méně reálných peněz M/P. Trh peněz = LM.', 'Méně reálných peněz = LM doleva.', 'r roste, investice klesají, Y klesá.'], 'M/P ↓ → LM doleva'),
+  g2('islm', 'IL', 'Vláda sníží daně T.', 'IS', 1, ['↑', '↑'], ['Daně mění spotřebu, tedy trh zboží = IS.', 'Víc spotřeby = IS doprava.', 'Y i r rostou, část investic se vytěsní.'], 'm_T = −c/(1 − c)'),
+  g2('mf', 'MF', 'Plovoucí kurz: vláda sníží daně T.', 'IS*', 1, ['↑', '='], ['Daně mění spotřebu = trh zboží = IS*.', 'Víc spotřeby = IS* doprava.', 'LM* je svislá, Y se nezmění. Měna posílí a NX klesne o tolik, o kolik vzrostla spotřeba.'], 'LM*: Y = M/P + h·r*'),
+  g2('mf', 'MF', 'Plovoucí kurz: zahraničí víc kupuje naše zboží při každém kurzu.', 'IS*', 1, ['↑', '='], ['Export je součást trhu zboží = IS*.', 'Vyšší NX při každém kurzu = IS* doprava.', 'Y se nezmění, měna posílí, až NX klesne zpátky.'], 'IS*: Y = C + I(r*) + G + NX(ε)'),
+)
+// odkazy z úloh 2. písemky na scény nových videí
+const VID2 = { solow: { 'sf(k)': 3, '(δ+n)k': 4, ep: 7 }, trhzbozi: { ep: 8, IS: 3 }, islm: { ep: 9, IS: 3, LM: 5 }, mf: { ep: 10, 'IS*': 3, 'LM*': 4 } }
+GR2.forEach((x) => { const v = VID2[x.topic]; x.ep = v.ep; x.sc = x.topic === 'islm' && x.ans.curve === 'LM' && x.ans.dir < 0 ? 4 : v[x.ans.curve] ?? 0 })
 export const graphsFor = (topic) => [...GR.filter((x) => x.topic === topic), ...GR2.filter((x) => x.topic === topic), ...BL.filter((x) => x.topic === topic)]
 export const dirWord = (d) => (d > 0 ? 'doprava' : 'doleva')
 
@@ -85,12 +108,12 @@ const CUR_ALIAS = {
   IS: ['is'], LM: ['lm'], 'IS*': ['is*', 'is'], 'LM*': ['lm*', 'lm'],
 }
 // stejné křivky pod názvy, které používají testové grafy
-Object.assign(CUR_ALIAS, { '(M/P)ˢ': CUR_ALIAS.MS, 'L(r,Y)': CUR_ALIAS.L, 'I(r)': CUR_ALIAS.I, 'S − I': CUR_ALIAS.SI, 'NX(ε)': CUR_ALIAS.NX })
+Object.assign(CUR_ALIAS, { 'f(k)': ['f(k)', 'f', 'y', 'produkce', 'fk', 'y=f(k)', 'produkcnifunkce'], 'Y=PE': ['y=pe', 'pe=y', '45', '45°', 'osa45', 'y=ae', 'y'], PE: ['pe', 'planovanevydaje', 'c+i+g', 'ae', 'vydaje', 'pe=c+i+g'],  '(M/P)ˢ': CUR_ALIAS.MS, 'L(r,Y)': CUR_ALIAS.L, 'I(r)': CUR_ALIAS.I, 'S − I': CUR_ALIAS.SI, 'NX(ε)': CUR_ALIAS.NX })
 const AX_ALIAS = [
   [/^Y /, ['y', 'produkt', 'hdp', 'duchod']], [/^P /, ['p', 'cenovahladina', 'ceny', 'cena']], [/^S, I/, ['s,i', 'si', 's/i', 'fondy', 'zapujcitelnefondy', 'uspory,investice', 'usporyainvestice', 's;i']],
   [/^r /, ['r', 'urok', 'realnyurok', 'urokovamira', 'urokmira']], [/^M\/P/, ['m/p', 'realnepenize', 'penize', 'm', 'mp']], [/^NX/, ['nx', 'cistyexport', 'export']],
   [/^ε/, ['e', 'kurz', 'realnykurz', 'epsilon', 'menovykurz']], [/^C₁/, ['c1', 'spotrebadnes', 'spotreba1']], [/^C₂/, ['c2', 'spotrebazitra', 'spotreba2']],
-  [/^k /, ['k', 'kapital', 'kapitalnapracovnika']], [/^i /, ['i', 'investice', 'investicenapracovnika', 'sf(k)']],
+  [/^k /, ['k', 'kapital', 'kapitalnapracovnika']], [/^PE/, ['pe', 'planovanevydaje', 'vydaje', 'ae', 'e']], [/^i /, ['i', 'investice', 'investicenapracovnika', 'sf(k)']],
 ]
 export const curveOk = (id, label, v) => { const n = nrm(v); if (!n) return false; const set = new Set([...(CUR_ALIAS[id] || []), nrm(label), nrm((label || '').split('(')[0]), nrm(id)]); set.delete(''); return set.has(n) }
 export const axisOk = (label, v) => { const n = nrm(v); if (!n) return false; const al = (AX_ALIAS.find(([re]) => re.test(label)) || [0, []])[1]; const set = new Set([...al, nrm(label), nrm(label.split(' (')[0]), nrm((label.match(/\((.*)\)/) || [0, ''])[1])]); set.delete(''); return set.has(n) }
