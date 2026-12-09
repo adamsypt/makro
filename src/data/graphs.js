@@ -6,7 +6,8 @@ export const GB = {
   LF: { ax: AX.lf, cur: [c('S', 'V', 5, 'S'), c('I(r)', 'D', 0, 'I(r)')], movable: ['S', 'I(r)'], eq: ['S', 'I(r)'], ef: ['r', 'objem I'] },
   MM: { ax: AX.mm, cur: [c('(M/P)ˢ', 'V', 5, '(M/P)ˢ'), c('L(r,Y)', 'D', 0, 'L(r,Y)')], movable: ['(M/P)ˢ', 'L(r,Y)'], eq: ['(M/P)ˢ', 'L(r,Y)'], ef: ['r'] },
   EX: { ax: AX.ext, cur: [c('S − I', 'V', 5, 'S − I'), c('NX(ε)', 'D', 0, 'NX(ε)')], movable: ['S − I', 'NX(ε)'], eq: ['S − I', 'NX(ε)'], ef: ['ε (síla měny)', 'NX'] },
-  SO: { ax: AX.so, cur: [c('sf(k)', 'SQ', 0, 'sf(k)'), c('(δ+n)k', 'RAY', 0, '(δ+n)k')], movable: ['sf(k)', '(δ+n)k'], eq: ['sf(k)', '(δ+n)k'], ef: ['k*', 'y*'] },
+  SO: { ax: AX.so, cur: [c('f(k)', 'SQ', 5, 'f(k)', 'k'), c('sf(k)', 'SQ', 0, 'sf(k)'), c('(δ+n)k', 'RAY', 0, '(δ+n)k')], movable: ['sf(k)', '(δ+n)k'], eq: ['sf(k)', '(δ+n)k'], up: 'f(k)', ef: ['k*', 'y*'] },
+  KC: { ax: AX.kc, cur: [c('Y=PE', 'RAY', 0.8333, 'Y = PE', 'k'), c('PE', 'PE', 0, 'PE')], movable: ['PE', 'Y=PE'], eq: ['PE', 'Y=PE'], ef: ['Y'] },
   IL: { ax: AX.il, cur: [c('IS', 'D', 0, 'IS'), c('LM', 'U', 0, 'LM')], movable: ['IS', 'LM'], eq: ['IS', 'LM'], ef: ['Y', 'r'] },
   MF: { ax: AX.mf, cur: [c('IS*', 'D', 0, 'IS*'), c('LM*', 'V', 5, 'LM*')], movable: ['IS*', 'LM*'], eq: ['IS*', 'LM*'], ef: ['ε (síla měny)', 'Y'] },
 }
@@ -92,9 +93,22 @@ GR2.push(
   g2('mf', 'MF', 'Plovoucí kurz: vláda sníží daně T.', 'IS*', 1, ['↑', '='], ['Daně mění spotřebu = trh zboží = IS*.', 'Víc spotřeby = IS* doprava.', 'LM* je svislá, Y se nezmění. Měna posílí a NX klesne o tolik, o kolik vzrostla spotřeba.'], 'LM*: Y = M/P + h·r*'),
   g2('mf', 'MF', 'Plovoucí kurz: zahraničí víc kupuje naše zboží při každém kurzu.', 'IS*', 1, ['↑', '='], ['Export je součást trhu zboží = IS*.', 'Vyšší NX při každém kurzu = IS* doprava.', 'Y se nezmění, měna posílí, až NX klesne zpátky.'], 'IS*: Y = C + I(r*) + G + NX(ε)'),
 )
+// keynesiánský kříž a úlohy přesně podle opravdové 2. písemky (varianta D)
+GR2.push(
+  g2('trhzbozi', 'KC', 'Vláda sníží majetkové daně o 40 mld. Mezní sklon ke spotřebě je 60 %. Zakresli do keynesiánského kříže.', 'PE', 1, ['↑'], ['Daně mění disponibilní důchod a tím spotřebu C. Spotřeba je v plánovaných výdajích PE = C + I + G. Čára 45° (Y = PE) se nikdy nehýbe.', 'Spotřeba vzroste o c·ΔT = 0,6·40 = 24 mld.: PE jde nahoru o 24.', 'Nový průsečík s čarou 45° je vpravo: Y vzroste o m_T·ΔT = −1,5·(−40) = 60 mld. Výdaje stouply o 24, produkt o 60: to je multiplikátor.'], 'ΔY = −c/(1 − c) · ΔT'),
+  g2('trhzbozi', 'KC', 'Vláda zvýší vládní výdaje G o 20 mld. Zakresli do keynesiánského kříže.', 'PE', 1, ['↑'], ['G je přímo v plánovaných výdajích PE = C + I + G. Čára 45° se nehýbe.', 'PE jde nahoru o celé ΔG = 20.', 'Průsečík s 45° je vpravo: Y vzroste o ΔG/(1 − c).'], 'ΔY = 1/(1 − c) · ΔG'),
+  g2('trhzbozi', 'KC', 'Vláda zvýší daně T. Zakresli do keynesiánského kříže.', 'PE', -1, ['↓'], ['Daně snižují spotřebu C, ta je v PE.', 'PE jde dolů o c·ΔT.', 'Průsečík s 45° je vlevo: Y klesá o c·ΔT/(1 − c).'], 'ΔY = −c/(1 − c) · ΔT'),
+  g2('trhzbozi', 'KC', 'Vláda zvýší transfery TR (důchody, dávky). Zakresli do keynesiánského kříže.', 'PE', 1, ['↑'], ['Transfery zvýší disponibilní důchod a spotřebu, ta je v PE.', 'PE jde nahoru o c·ΔTR (část lidé uspoří).', 'Y roste o c·ΔTR/(1 − c).'], 'ΔY = c/(1 − c) · ΔTR'),
+  g2('trhzbozi', 'KC', 'Firmy jsou pesimistické a sníží plánované investice I. Zakresli do keynesiánského kříže.', 'PE', -1, ['↓'], ['Investice jsou v PE = C + I + G.', 'PE jde dolů o celé ΔI.', 'Y klesá o ΔI/(1 − c).'], 'ΔY = 1/(1 − c) · ΔI'),
+  g2('islm', 'IL', 'Vláda sníží majetkové daně o 40 mld., c = 0,6. Zakresli pod kříž do IS-LM.', 'IS', 1, ['↑', '↑'], ['Daně jsou trh zboží = křivka IS. LM (peníze) se nehýbe.', 'IS jde doprava, a to vodorovně přesně o multiplikátor × změna = 60 mld.', 'Y i r rostou. Vyšší úrok ale vytlačí část investic, takže produkt v IS-LM vzroste méně než o 60: zapíšeš 0 < ΔY < 60.'], '0 < ΔY < m_T·ΔT = 60'),
+  g2('solow', 'SO', 'Bez technologického pokroku. Znázorni stálý stav a účinek nárůstu populace (n). Kam se posune k* a y*?', '(δ+n)k', 1, ['↓', '↓'], ['n je v přímce (δ+n)k (kolik investic je potřeba na udržení kapitálu na pracovníka). Hýbe se přímka, ne sf(k) ani f(k).', 'Vyšší n = přímka strmější (otočí se nahoru). To je první graf.', 'Ve druhém grafu vyznač nový průsečík: je vlevo, takže k*₁ < k*₀, a když ho promítneš nahoru na f(k), y*₁ < y*₀. Nic se nepočítá.'], 's·f(k*) = (δ + n)·k*'),
+)
 // odkazy z úloh 2. písemky na scény nových videí
-const VID2 = { solow: { 'sf(k)': 3, '(δ+n)k': 4, ep: 7 }, trhzbozi: { ep: 8, IS: 3 }, islm: { ep: 9, IS: 3, LM: 5 }, mf: { ep: 10, 'IS*': 3, 'LM*': 4 } }
+const VID2 = { solow: { 'sf(k)': 3, '(δ+n)k': 4, ep: 7 }, trhzbozi: { ep: 8, IS: 3, PE: 3 }, islm: { ep: 9, IS: 3, LM: 5 }, mf: { ep: 10, 'IS*': 3, 'LM*': 4 } }
 GR2.forEach((x) => { const v = VID2[x.topic]; x.ep = v.ep; x.sc = x.topic === 'islm' && x.ans.curve === 'LM' && x.ans.dir < 0 ? 4 : v[x.ans.curve] ?? 0 })
+// úlohy z opravdové písemky ukazují na rychlokurz (video 11)
+export const REAL2 = { solow: GR2[GR2.length - 1], kc: GR2[GR2.length - 7], islm: GR2[GR2.length - 2] }
+REAL2.solow.ep = 11; REAL2.solow.sc = 2; REAL2.kc.ep = 11; REAL2.kc.sc = 5; REAL2.islm.ep = 11; REAL2.islm.sc = 6
 export const graphsFor = (topic) => [...GR.filter((x) => x.topic === topic), ...GR2.filter((x) => x.topic === topic), ...BL.filter((x) => x.topic === topic)]
 export const dirWord = (d) => (d > 0 ? 'doprava' : 'doleva')
 
@@ -113,7 +127,7 @@ const AX_ALIAS = [
   [/^Y /, ['y', 'produkt', 'hdp', 'duchod']], [/^P /, ['p', 'cenovahladina', 'ceny', 'cena']], [/^S, I/, ['s,i', 'si', 's/i', 'fondy', 'zapujcitelnefondy', 'uspory,investice', 'usporyainvestice', 's;i']],
   [/^r /, ['r', 'urok', 'realnyurok', 'urokovamira', 'urokmira']], [/^M\/P/, ['m/p', 'realnepenize', 'penize', 'm', 'mp']], [/^NX/, ['nx', 'cistyexport', 'export']],
   [/^ε/, ['e', 'kurz', 'realnykurz', 'epsilon', 'menovykurz']], [/^C₁/, ['c1', 'spotrebadnes', 'spotreba1']], [/^C₂/, ['c2', 'spotrebazitra', 'spotreba2']],
-  [/^k /, ['k', 'kapital', 'kapitalnapracovnika']], [/^PE/, ['pe', 'planovanevydaje', 'vydaje', 'ae', 'e']], [/^i /, ['i', 'investice', 'investicenapracovnika', 'sf(k)']],
+  [/^k /, ['k', 'kapital', 'kapitalnapracovnika']], [/^y, i/, ['y,i', 'yi', 'y;i', 'y/i', 'i,y', 'y', 'i', 'produkt', 'investice', 'produktainvestice']], [/^PE/, ['pe', 'planovanevydaje', 'vydaje', 'ae', 'e']], [/^i /, ['i', 'investice', 'investicenapracovnika', 'sf(k)']],
 ]
 export const curveOk = (id, label, v) => { const n = nrm(v); if (!n) return false; const set = new Set([...(CUR_ALIAS[id] || []), nrm(label), nrm((label || '').split('(')[0]), nrm(id)]); set.delete(''); return set.has(n) }
 export const axisOk = (label, v) => { const n = nrm(v); if (!n) return false; const al = (AX_ALIAS.find(([re]) => re.test(label)) || [0, []])[1]; const set = new Set([...al, nrm(label), nrm(label.split(' (')[0]), nrm((label.match(/\((.*)\)/) || [0, ''])[1])]); set.delete(''); return set.has(n) }

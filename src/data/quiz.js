@@ -56,4 +56,8 @@ export const QPOOL2 = [
   { q: 'Dovozní clo při plovoucím kurzu (Mundell-Fleming):', o: ['posílí měnu, Y ani NX se nezmění', 'zvýší Y', 'oslabí měnu', 'zvýší NX'], x: 'IS* doprava, LM* svislá: Y stejné, měna posílí, až NX klesne zpátky.', ep: 10 },
   { q: 'Při pevném kurzu fiskální expanze:', o: ['zvýší Y, protože banka musí přidat peníze', 'nezmění Y', 'sníží Y', 'jen posílí měnu'], x: 'Banka brání kurz, peněz přibude, LM* jde doprava za IS*. Y roste.', ep: 10 },
   { q: 'Mundell-Flemingův model předpokládá:', o: ['malou otevřenou ekonomiku, r = r*, fixní ceny', 'uzavřenou ekonomiku', 'pružné ceny', 'r > r*'], x: 'Je to IS-LM pro malou otevřenou ekonomiku s dokonalou mobilitou kapitálu.', ep: 10 },
+  { q: 'c = 0,6, vláda sníží daně o 40 mld. O kolik se změní Y v keynesiánském kříži?', o: ['vzroste o 60 mld.', 'vzroste o 40 mld.', 'vzroste o 24 mld.', 'klesne o 60 mld.'], x: 'm_T = −0,6/0,4 = −1,5 a ΔT = −40. ΔY = −1,5 · (−40) = +60.', ep: 11 },
+  { q: 'Stejné snížení daní (ΔY v kříži = 60) zakreslíš do IS-LM. Jak se změní Y?', o: ['0 < ΔY < 60', 'ΔY = 60', 'ΔY = 0', 'ΔY > 60'], x: 'IS jde doprava o 60, ale úrok r vzroste a vytlačí část investic. Y vzroste méně než o 60.', ep: 11 },
+  { q: 'O kolik se posune přímka PE, když c = 0,6 a daně klesnou o 40?', o: ['nahoru o 24', 'nahoru o 40', 'nahoru o 60', 'dolů o 24'], x: 'Daně mění výdaje jen přes spotřebu: ΔPE = −c·ΔT = −0,6·(−40) = 24.', ep: 11 },
+  { q: 'Bez technologického pokroku vzroste populace n. Co nakreslíš?', o: ['(δ+n)k strmější, k* i y* klesnou', 'sf(k) dolů, k* klesne, y* stejné', 'f(k) nahoru, y* roste', '(δ+n)k plošší, k* roste'], x: 'n je v přímce (δ+n)k. Strmější přímka protne sf(k) víc vlevo: k*₁ < k*₀ a na f(k) y*₁ < y*₀.', ep: 11 },
 ]

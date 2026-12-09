@@ -123,6 +123,8 @@ p { margin: 0; }
 .mode b { font: 700 .98rem var(--f-display); }
 .mode small { color: var(--muted); font-size: .82rem; }
 .mode.main { border-color: var(--accent); background: var(--accent-soft); grid-column: 1 / -1; }
+.mode.real { grid-column: 1 / -1; border: 2px solid var(--shift); background: color-mix(in srgb, var(--shift) 9%, var(--paper)); }
+.mode.real b { color: var(--shift); }
 .chk { font-size: .95rem; }
 .tbar { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; font: 600 .86rem var(--f-mono); color: var(--muted); }
 .tbar b { color: var(--ink); }

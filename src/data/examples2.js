@@ -29,6 +29,17 @@ export const GENS2 = {
         n('Spotřeba na pracovníka c*', (1 - s) * y, 'c* = (1 − s)·y*', `${fmt(1 - s)} · ${fmt(y, 4)} = ${fmt((1 - s) * y, 4)}`, 'Co se neuspoří, to se spotřebuje.'),
       ] }
     } },
+    { topic: 'Solow: zapiš funkce (i s pokrokem g)', src: '2. písemka', real: true, ep: null, sc: 0, gen(r) {
+      let s = 0.15, d = 0.06, nn = 0.01, g = 0.02
+      if (r) { s = pick([0.15, 0.2, 0.25, 0.3]); d = pick([0.04, 0.05, 0.06]); nn = pick([0, 0.01, 0.02]); g = pick([0, 0.01, 0.02, 0.03]) }
+      const sum = d + nn + g, F = (x) => fmt(x, 3)
+      return { text: `Míra úspor ${fmt(s * 100)} %, opotřebení kapitálu ${fmt(d * 100)} %, růst populace ${fmt(nn * 100)} %. ${g ? `Technologický pokrok zvyšuje produktivitu práce mírou ${fmt(g * 100)} %.` : 'Technologický pokrok neprobíhá.'} Zapište produkční funkci, investiční funkci a podmínku stálého stavu.`, steps: [
+        ch('a) Produkční funkce na pracovníka', ['y = f(k)', `y = ${F(s)}·f(k)`, `y = ${F(sum)}·k`], 0, 'Produkční funkce je jen y = f(k): z kapitálu na pracovníka se vyrobí produkt. Žádné číslo sem nepřijde.', 'Šablona: y = f(k), i = s·f(k), s·f(k) = (δ + n + g)·k.'),
+        ch('b) Investiční funkce', [`i = ${F(s)}·f(k)`, 'i = f(k)', `i = ${F(1 - s)}·f(k)`], 0, `Investuje se, co se uspoří: i = s·f(k) = ${F(s)}·f(k).`, '1 − s je spotřeba, ne investice.'),
+        n('Kolik je δ + n + g? (číslo do závorky)', sum, 'δ + n + g, procenta jako desetinná čísla', `${F(d)} + ${F(nn)} + ${F(g)} = ${F(sum)}`, g ? 'g je technologický pokrok, je přímo v zadání. Když v zadání není nebo „neprobíhá“, je g = 0.' : 'Pokrok neprobíhá, takže g = 0 a ze vzorce zmizí.', [[sum * 100, 'Procenta převeď na desetinná čísla.'], [d + nn, 'Chybí g: technologický pokrok taky patří do závorky.']]),
+        ch('c) Podmínka stálého stavu', [`${F(s)}·f(k) = ${F(sum)}·k`, `f(k) = ${F(sum)}·k`, `${F(s)}·f(k) = ${F(d + nn + g + s)}·k`], 0, `Investice = potřeba na udržení: s·f(k) = (δ + n + g)·k, tedy ${F(s)}·f(k) = ${F(sum)}·k.`, 'Vlevo investice s·f(k), vpravo přímka (δ + n + g)·k z grafu.'),
+      ] }
+    } },
   ],
   trhzbozi: [
     { topic: 'Rovnovážný produkt a multiplikátory', src: 'cv. 9, př. 1', ep: null, sc: 0, gen(r) {
@@ -53,6 +64,23 @@ export const GENS2 = {
         n('Daňový multiplikátor m_T (záporné číslo)', mT, 'm_T = −c/(1 − c)', `−${fmt(c)} / ${fmt(1 - c)} = ${fmt(mT, 2)}`, 'Daně působí přes spotřebu, proto je v čitateli c a znaménko mínus.', [[-mT, 'Vyšší daně produkt snižují, multiplikátor je záporný.']]),
         n(`O kolik musí vláda snížit daně, aby Y vzrostlo o ${dY}? (kladné číslo)`, dY / (c / (1 - c)), 'ΔT = ΔY / m_T  →  snížení o ΔY·(1 − c)/c', `${dY} · ${fmt(1 - c)} / ${fmt(c)} = ${fmt(dY / (c / (1 - c)))}`, 'Snížení daní je slabší nástroj než G, protože část z daňové úlevy lidé uspoří. Proto je potřeba větší změna.', [[dY / mG, 'To je změna G. U daní je multiplikátor menší, proto musí být změna větší.']]),
         ch(`Vláda zvýší G i T o stejnou částku ${fmt(dY)}. O kolik se změní Y?`, [`Y vzroste o ${fmt(dY)} (multiplikátor vyrovnaného rozpočtu = 1)`, `Y se nezmění`, `Y vzroste o ${fmt(dY * mG)}`], 0, 'm_G + m_T = 1/(1−c) − c/(1−c) = 1. Vyrovnané zvýšení rozpočtu zvedne produkt přesně o tu částku.', 'G působí celé, daně jen c-násobkem. Rozdíl 1/(1−c) − c/(1−c) = (1−c)/(1−c) = 1.'),
+      ] }
+    } },
+    { topic: 'Z písemky: snížení daní, kříž a IS-LM', src: '2. písemka, varianta D', real: true, ep: null, sc: 0, gen(r) {
+      let c = 0.6, kind = 'T', d = -40
+      if (r) { c = pick([0.5, 0.6, 0.75, 0.8]); kind = pick(['T', 'T', 'G', 'TR']); d = pick([20, 30, 40, 50, 60, 80]) * (kind === 'T' ? pick([-1, -1, 1]) : pick([1, 1, -1])) }
+      const m = kind === 'G' ? 1 / (1 - c) : kind === 'TR' ? c / (1 - c) : -c / (1 - c), dY = m * d, dPE = kind === 'G' ? d : kind === 'TR' ? c * d : -c * d
+      const co = Math.abs(d), what = kind === 'T' ? (d < 0 ? `sníží majetkové daně o ${co} mld.` : `zvýší daně o ${co} mld.`) : kind === 'G' ? (d > 0 ? `zvýší vládní výdaje o ${co} mld.` : `sníží vládní výdaje o ${co} mld.`) : (d > 0 ? `zvýší transfery (důchody) o ${co} mld.` : `sníží transfery o ${co} mld.`)
+      const mName = kind === 'G' ? 'Výdajový multiplikátor m_G' : kind === 'TR' ? 'Transferový multiplikátor m_TR' : 'Daňový multiplikátor m_T (záporné číslo)'
+      const mF = kind === 'G' ? 'm_G = 1/(1 − c)' : kind === 'TR' ? 'm_TR = c/(1 − c)' : 'm_T = −c/(1 − c)'
+      const mW = kind === 'G' ? `1 / ${fmt(1 - c)} = ${fmt(m, 2)}` : kind === 'TR' ? `${fmt(c)} / ${fmt(1 - c)} = ${fmt(m, 2)}` : `−${fmt(c)} / ${fmt(1 - c)} = ${fmt(m, 2)}`
+      const lo = Math.min(0, dY), hi = Math.max(0, dY), rng = dY > 0 ? `0 < ΔY < ${fmt(dY)}` : `${fmt(dY)} < ΔY < 0`
+      return { text: `Vláda ${what} Mezní sklon ke spotřebě je ${fmt(c * 100)} %. Nic jiného zadané není. Spočítej změnu produktu a zakresli ji do keynesiánského kříže a pod něj do IS-LM.`, steps: [
+        n('Mezní sklon ke spotřebě c jako desetinné číslo', c, 'procenta / 100', `${fmt(c * 100)} % = ${fmt(c)}`, 'Procenta vždycky napiš jako desetinné číslo. Do vzorců se dosazuje 0,6, ne 60.', [[c * 100, 'Procenta převeď na desetinné číslo: vyděl stem.']]),
+        n(mName, m, mF, mW, kind === 'T' ? 'Daně působí jen přes spotřebu: z koruny úlevy lidé utratí c a zbytek uspoří. Proto je v čitateli c. Mínus proto, že vyšší daně produkt snižují.' : kind === 'TR' ? 'Transfery působí přes spotřebu jako daně, jen s opačným znaménkem.' : 'Každá koruna výdajů se stane něčím důchodem a z něj se c utratí znovu: 1 + c + c² + … = 1/(1 − c).', [[-m, 'Pozor na znaménko: u daní je multiplikátor záporný, u G a TR kladný.'], [1 / c, 'Dělí se (1 − c), ne c.'], [kind === 'G' ? -1 : 1 / (1 - c), kind === 'G' ? 'To nesedí.' : 'To je výdajový multiplikátor m_G. Tady jde o ' + (kind === 'T' ? 'daně: −c/(1 − c).' : 'transfery: c/(1 − c).')]]),
+        n('Změna produktu ΔY (mld., se znaménkem)', dY, 'ΔY = multiplikátor × změna', `${fmt(m, 2)} · (${fmt(d)}) = ${fmt(dY)}`, (kind === 'T' && d < 0 ? 'Daně klesají, takže ΔT je záporné. Mínus krát mínus je plus: produkt roste. ' : '') + 'Trojúhelníček Δ znamená změna.', [[-dY, 'Zkontroluj znaménka: ' + (kind === 'T' ? 'snížení daní je ΔT záporné a m_T je taky záporný.' : 'změna a multiplikátor.')], [d, 'To je jen změna ' + kind + '. Ještě ji vynásob multiplikátorem.']]),
+        n('O kolik se posune přímka PE v keynesiánském kříži? (nahoru = kladné)', dPE, kind === 'G' ? 'ΔPE = ΔG' : kind === 'TR' ? 'ΔPE = c·ΔTR' : 'ΔPE = −c·ΔT', `${kind === 'G' ? fmt(d) : kind === 'TR' ? fmt(c) + ' · ' + fmt(d) : '−' + fmt(c) + ' · (' + fmt(d) + ')'} = ${fmt(dPE)}`, kind === 'G' ? 'Vládní výdaje jsou v PE celé.' : 'Daně a transfery mění výdaje jen o c-násobek, protože zbytek lidé uspoří. PE se posune o ' + fmt(Math.abs(dPE)) + ', produkt se pak změní o ' + fmt(Math.abs(dY)) + ': to je multiplikátor v grafu.', kind === 'G' ? [] : [[d, 'PE se posune jen o c-násobek: část lidé uspoří.'], [dY, 'To je změna produktu Y. PE se posune o méně: jen o ' + (kind === 'T' ? '−c·ΔT.' : 'c·ΔTR.')]]),
+        ch(`Jak se změní produkt v modelu IS-LM?`, [rng, `ΔY = ${fmt(dY)} přesně`, 'ΔY = 0', dY > 0 ? `ΔY > ${fmt(dY)}` : `ΔY < ${fmt(dY)}`], 0, `IS se posune vodorovně o ${fmt(dY)}, ale změní se i úrok r. ${dY > 0 ? 'Vyšší úrok vytlačí část investic, takže Y vzroste méně' : 'Nižší úrok část investic přidá, takže Y klesne méně'}. Zapíšeš ${rng}.`, 'V kříži je úrok pevný, v IS-LM ne. Proto je změna v IS-LM menší než v kříži, ale stejným směrem.'),
       ] }
     } },
   ],
@@ -116,7 +144,7 @@ export const GENS2 = {
 }
 
 // odkazy na scény videí 2. písemky
-;[['solow', 7, [5, 6]], ['trhzbozi', 8, [5, 4]], ['islm', 9, [6, 5]], ['mf', 10, [6, 5]]].forEach(([k, ep, scs]) => GENS2[k].forEach((g, i) => { g.ep = ep; g.sc = scs[i] ?? 0 }))
+;[['solow', 7, [5, 6]], ['trhzbozi', 8, [5, 4]], ['islm', 9, [6, 5]], ['mf', 10, [6, 5]]].forEach(([k, ep, scs]) => GENS2[k].forEach((g, i) => { g.ep = g.real ? 11 : ep; g.sc = g.real ? (k === 'solow' ? 9 : 4) : scs[i] ?? 0 }))
 
 export const TAHAK2 = [
   ['s·f(k*) = (δ + n)·k*', 'stálý stav; y* = (δ+n)k*/s, c* = (1 − s)·y*'],

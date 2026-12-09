@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Graph, dirWordFor, CIRC } from '../lib/Graph.jsx'
-import { GB, GR, GR2, BL, BLBASE, BLTR, graphsFor, curveOk, axisOk } from '../data/graphs.js'
+import { GB, GR, GR2, BL, BLBASE, BLTR, REAL2, graphsFor, curveOk, axisOk } from '../data/graphs.js'
 import { GENS, TOPICS, TAHAK2 } from '../data/examples.js'
 import { QPOOL, QPOOL2 } from '../data/quiz.js'
 import { EPS } from '../data/episodes.js'
@@ -14,7 +14,9 @@ const varKey = (mode, v) => `${mode}:${v}:k${ROUND}`
 const ALLG = [...GR, ...GR2, ...BL]
 const gi = (g) => ALLG.indexOf(g)
 const T2 = TOPICS.filter((t) => t.test === 2).map((t) => t.k)
-export const testOf = (mode) => (mode === 'full2' || mode === 'grafy2' || T2.includes(mode) ? 2 : 1)
+export const testOf = (mode) => (mode === 'full2' || mode === 'grafy2' || mode === 'real2' || REAL2_KEYS.includes(mode) || T2.includes(mode) ? 2 : 1)
+const REAL2_KEYS = ['quiz2', 'rSolow', 'rTax', 'rISLM', 'rMF']
+const isExam = (mode) => mode === 'full' || mode === 'full2' || mode === 'real2'
 const kindOf = (g, id) => (g.kind === 'bl' ? 'BL' : (GB[g.market].cur.find((x) => x.id === id) || {}).k)
 
 // ---------- stavba částí ----------
@@ -22,8 +24,10 @@ function graphPart(list, max, title) {
   const g = pick(list)
   return { kind: 'graph', t: title || g.q, max, gi: gi(g), gm: { id: null, p: 0 }, tr: null, eff: {}, pts: 0, done: false, fb: null, pickd: false, lab: { v: {}, tries: 0, ok: false, got: 0, bad: [] } }
 }
-function exPart(k, rnd, max) {
-  const list = GENS[k], i = Math.floor(Math.random() * list.length), pc = list[i].gen(rnd)
+function exPart(k, rnd, max, fixed = null) {
+  const list = GENS[k], i = fixed ?? Math.floor(Math.random() * list.length), pc = list[i].gen(rnd)
+  // u výběrových kroků zamíchat možnosti, ať správná není pořád první
+  pc.steps = pc.steps.map((s) => { if (!s.opts) return s; const o = shuffle(s.opts.map((t, j) => ({ t, ok: j === s.a }))); return { ...s, opts: o.map((x) => x.t), a: o.findIndex((x) => x.ok) } })
   return { kind: 'ex', k, gi: i, max, pc, st: pc.steps.map(() => ({ tries: 0, done: false, val: '', msg: '', exp: false, got: 0, hint: false, pickd: null })), ps: 0, pts: 0, done: false }
 }
 export function makePart(k, rnd) {
@@ -34,6 +38,10 @@ export function makePart(k, rnd) {
     const market = pick(k === 'grafy' ? ['invest', 'penize', 'open', 'uspory'] : ['solow', 'trhzbozi', 'islm', 'mf'])
     return { ...graphPart(graphsFor(market), 2.5, 'Graf: ' + TOPICS.find((x) => x.k === market).t), k }
   }
+  if (k === 'rSolow') return { ...graphPart([REAL2.solow], 5, 'Úloha 1 · Solow: stálý stav a nárůst populace'), k }
+  if (k === 'rTax') return { k, t: 'Úloha 2 · Snížení daní: multiplikátor a keynesiánský kříž', max: 5, kind: 'topic', graph: graphPart([REAL2.kc], 2), ex: exPart('trhzbozi', rnd, 3, GENS.trhzbozi.findIndex((x) => x.real)), pts: 0, done: false }
+  if (k === 'rISLM') return { ...graphPart([REAL2.islm], 5, 'Úloha 2 · pokračování: totéž v IS-LM'), k }
+  if (k === 'rMF') return { ...graphPart(graphsFor('mf'), 5, 'Úloha 3 · Mundell-Fleming'), k }
   return { k, t: tp.t, max: 5, kind: 'topic', graph: graphPart(graphsFor(k), 2), ex: exPart(k, rnd, 3), pts: 0, done: false }
 }
 const partPts = (p) => (p.kind === 'topic' ? p.graph.pts + p.ex.pts : p.pts)
@@ -83,11 +91,11 @@ function buildCurves(p, showCorrect) {
     if (showCorrect) { const t = BLTR[g.ans.tr]; cur.push({ id: 'BLok', k: 'BL', p: t.p, m: t.m, px: b.px, py: b.py, l: 'správně', c: 'g' }) }
     return { ax: BLBASE.ax, cur, eq: [], pts, movable: [] }
   }
-  const m = GB[g.market], cur = m.cur.slice(), eq = [[m.eq[0], m.eq[1], 'E₀', 'a', '₀']]
+  const m = GB[g.market], cur = m.cur.slice(), eq = [[m.eq[0], m.eq[1], 'E₀', 'a', '₀', m.up]]
   const addShift = (id, dp, col, suffix) => {
     const b = m.cur.find((x) => x.id === id)
     cur.push({ ...b, id: b.id + suffix, l: b.l + '₁', p: b.p + dp, c: col })
-    eq.push([m.eq[0] === id ? id + suffix : m.eq[0], m.eq[1] === id ? id + suffix : m.eq[1], 'E₁', col, '₁'])
+    eq.push([m.eq[0] === id ? id + suffix : m.eq[0], m.eq[1] === id ? id + suffix : m.eq[1], 'E₁', col, '₁', m.up])
   }
   if (p.gm.id && Math.abs(p.gm.p) >= 0.05) addShift(p.gm.id, p.gm.p, 's', '₁')
   if (showCorrect) addShift(g.ans.curve, g.ans.dir * (kindOf(g, g.ans.curve) === 'SQ' ? 1.2 : 1.8), 'g', '✓')
@@ -137,7 +145,7 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
     ...baseCur.map((c, i) => ({ k: 'c:' + c.id, t: `Křivka ${CIRC[i]}`, col: c.c === 's' ? 's' : 'a', show: c.l, ok: (v) => curveOk(c.id, c.l, v) })),
   ]
   const dirWord = (d, id = g.ans.curve) => dirWordFor(kindOf(g, id), d)
-  const vert = (id) => ['SQ', 'RAY'].includes(kindOf(g, id))
+  const vert = (id) => ['SQ', 'RAY', 'PE'].includes(kindOf(g, id))
   const lim = p.gm.id && kindOf(g, p.gm.id) === 'SQ' ? 2 : 3
   const setP = (v) => update((pp) => { pp.gm.p = Math.max(-lim, Math.min(lim, Math.round(v * 10) / 10)) })
   const onGrab = (id, e) => {
@@ -330,11 +338,11 @@ function TopicPart({ p, update, goVideo, training, rnd }) {
   return (
     <>
       <h3 className="partH"><span className="badge">A</span> Graf <span className="muted">· {fmt(p.graph.max, 1)} b</span></h3>
-      <GraphPart p={p.graph} update={upG} goVideo={goVideo} training={training} onNew={() => update((pp) => { pp.graph = graphPart(graphsFor(pp.k), pp.graph.max); pp.done = false })} />
+      <GraphPart p={p.graph} update={upG} goVideo={goVideo} training={training} onNew={() => update((pp) => { pp.graph = graphPart(graphsFor(ALLG[pp.graph.gi].topic), pp.graph.max); pp.done = false })} />
       {p.graph.done ? (
         <>
           <h3 className="partH"><span className="badge">B</span> Výpočet <span className="muted">· {fmt(p.ex.max, 1)} b</span></h3>
-          <ExamplePart p={p.ex} update={upE} goVideo={goVideo} training={training} onNew={() => update((pp) => { pp.ex = exPart(pp.k, true, pp.ex.max); pp.done = false })} />
+          <ExamplePart p={p.ex} update={upE} goVideo={goVideo} training={training} onNew={() => update((pp) => { pp.ex = exPart(pp.ex.k, true, pp.ex.max); pp.done = false })} />
         </>
       ) : (
         <p className="muted">Výpočet (část B) se odemkne po zkontrolování grafu.</p>
@@ -357,12 +365,12 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
 
   function start(mode, variant = null) {
     const tn = testOf(mode)
-    const keys = mode === 'full' || mode === 'full2' ? TOPICS.filter((t) => t.test === tn).map((t) => t.k) : mode === 'grafy' || mode === 'grafy2' ? [mode, mode, mode, mode] : [mode]
+    const keys = mode === 'real2' ? REAL2_KEYS : mode === 'full' || mode === 'full2' ? TOPICS.filter((t) => t.test === tn).map((t) => t.k) : mode === 'grafy' || mode === 'grafy2' ? [mode, mode, mode, mode] : [mode]
     setResult(null)
     setTest(tn)
     // pevná varianta = stejné zadání pokaždé (seed), bez varianty = náhodně
-    const parts = withSeed(variant ? varKey(mode, variant) + (rnd ? ':r' : '') : null, () => keys.map((k) => makePart(k, rnd)))
-    setT({ mode, variant, test: tn, rnd, i: 0, t0: Date.now(), limit: mode === 'full' || mode === 'full2' ? 45 * 60 : 0, parts })
+    const parts = withSeed(variant ? varKey(mode, variant) + (rnd ? ':r' : '') : null, () => keys.map((k) => makePart(k, mode === 'real2' ? false : rnd)))
+    setT({ mode, variant, test: tn, rnd, i: 0, t0: Date.now(), limit: isExam(mode) ? 45 * 60 : 0, parts })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const update = (fn) => setT((t) => { const c = clone(t); fn(c.parts[c.i]); return c })
@@ -408,7 +416,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
           ) : (
             <>
               <h2>2. písemka nanečisto: cvičení 8 až 11.</h2>
-              <p className="muted">5 testovek po 1 bodu (5 b) a čtyři příklady po 5 bodech: Solowův model, trh zboží s multiplikátory, IS-LM a Mundell-Fleming. U každého nejdřív popíšeš a posuneš graf (2 b), pak počítáš (3 b). Ke každému tématu je video (díly 6 až 10) a tahák se vzorci.</p>
+              <p className="muted">5 testovek po 1 bodu (5 b) a čtyři příklady po 5 bodech: Solowův model, trh zboží s multiplikátory, IS-LM a Mundell-Fleming. U každého nejdřív popíšeš a posuneš graf (2 b), pak počítáš (3 b). Ke každému tématu je video (díly 6 až 11) a tahák se vzorci. <b>Nejdřív zkus „Opravdové zadání“</b>: to padlo na písemce, rozbor je ve videu 11.</p>
             </>
           )}
           <div className="modes">
@@ -416,6 +424,9 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
               <button className="modebtn" onClick={() => start(fullMode)}><b>Celá {test}. písemka · náhodná varianta</b><small>45 minut · 25 bodů · s časomírou · pokaždé jiné zadání</small></button>
               {variants}
             </div>
+            {test === 2 && (
+              <button className="mode real" onClick={() => start('real2')}><b>⚡ Opravdové zadání 2. písemky (varianta D)</b><small>Solow: stálý stav a n↑ · daně −40 mld., c = 60 %: multiplikátor, kříž, IS-LM · Mundell-Fleming · 45 min · 25 b</small></button>
+            )}
             {TOPICS.filter((t) => t.test === test).map((t) => (
               <button key={t.k} className="mode" onClick={() => start(t.k)}><b>{t.t}</b><small>{t.hint} · {fmt(t.max, 1)} b</small></button>
             ))}
@@ -431,7 +442,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
       </section>
     )
   }
-  const p = T.parts[T.i], got = T.parts.reduce((a, x) => a + partPts(x), 0), training = T.mode !== 'full' && T.mode !== 'full2'
+  const p = T.parts[T.i], got = T.parts.reduce((a, x) => a + partPts(x), 0), training = !isExam(T.mode)
   const left = T.limit ? T.limit - Math.floor((Date.now() - T.t0) / 1000) : null
   const common = { update, goVideo, training }
   return (
