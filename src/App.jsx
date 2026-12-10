@@ -22,7 +22,7 @@ export default function App() {
 
   const goVideo = (ep, sc = 0) => { setTab('videa'); setPos({ ep, sc }); setPending({ play: true }); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const goTest = (mode) => { setTab('test'); setPending({ test: mode }) }
-  const seenCount = Object.keys(seen).length, best = LS.get('m2v_best', 0), best2 = LS.get('m2v_best2', 0)
+  const seenCount = Object.keys(seen).length, best = LS.get('m2v_best', 0), best2 = LS.get('m2v_best2', 0), bestZ = LS.get('m2v_bestZ', 0)
 
   return (
     <>
@@ -30,7 +30,7 @@ export default function App() {
         <div className="head">
           <div className="toprow">
             <h1>Makro 2 videa a test<small>1. a 2. písemka</small></h1>
-            <span className="deadline">pá 11. 12. · 11:00 · P 384 · potřebuješ 12,5 z 25</span>
+            <span className="deadline">pá 11. 12. · P 384 · 1. písemka 11:00, 2. písemka 12:00</span>
           </div>
           <div className="navrow">
             <nav role="tablist">
@@ -41,6 +41,7 @@ export default function App() {
               <span><b>{seenCount}</b>/{EPS.length} videí</span>
               <span>1. písemka <b>{best ? fmt(best, 1) : '–'}</b>/25</span>
               <span>2. písemka <b>{best2 ? fmt(best2, 1) : '–'}</b>/25</span>
+              <span>zápočet <b>{bestZ ? fmt(bestZ, 1) : '–'}</b>/50</span>
             </div>
           </div>
         </div>

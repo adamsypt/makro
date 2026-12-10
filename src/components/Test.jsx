@@ -4,6 +4,8 @@ import { GB, GR, GR2, BL, BLBASE, BLTR, REAL2, graphsFor, curveOk, axisOk } from
 import { GENS, TOPICS, TAHAK2 } from '../data/examples.js'
 import { QPOOL, QPOOL2 } from '../data/quiz.js'
 import { EPS } from '../data/episodes.js'
+import { AUTO, GRZ, grz, ZGENS, TASKS, ZVARS, ZDESC } from '../data/zapocet.js'
+import { Drill, autoStats } from './Drill.jsx'
 import { fmt, pick, shuffle, num, close, LS, mmss, clone, withSeed } from '../lib/util.js'
 
 export const VARS = ['A', 'B', 'C', 'D', 'E']
@@ -11,12 +13,13 @@ export const VARS = ['A', 'B', 'C', 'D', 'E']
 export const ROUND = 2
 const varKey = (mode, v) => `${mode}:${v}:k${ROUND}`
 
-const ALLG = [...GR, ...GR2, ...BL]
+GENS.zap = ZGENS
+const ALLG = [...GR, ...GR2, ...BL, ...GRZ]
 const gi = (g) => ALLG.indexOf(g)
 const T2 = TOPICS.filter((t) => t.test === 2).map((t) => t.k)
-export const testOf = (mode) => (mode === 'full2' || mode === 'grafy2' || mode === 'real2' || REAL2_KEYS.includes(mode) || T2.includes(mode) ? 2 : 1)
+export const testOf = (mode) => (/^(zap|k[5-8]$|auto)/.test(mode) || mode === 'full2' || mode === 'grafy2' || mode === 'real2' || REAL2_KEYS.includes(mode) || T2.includes(mode) ? 2 : 1)
 const REAL2_KEYS = ['quiz2', 'rSolow', 'rTax', 'rISLM', 'rMF']
-const isExam = (mode) => mode === 'full' || mode === 'full2' || mode === 'real2'
+const isExam = (mode) => mode === 'full' || mode === 'full2' || mode === 'real2' || mode === 'zap'
 const kindOf = (g, id) => (g.kind === 'bl' ? 'BL' : (GB[g.market].cur.find((x) => x.id === id) || {}).k)
 
 // ---------- stavba částí ----------
@@ -30,7 +33,22 @@ function exPart(k, rnd, max, fixed = null) {
   pc.steps = pc.steps.map((s) => { if (!s.opts) return s; const o = shuffle(s.opts.map((t, j) => ({ t, ok: j === s.a }))); return { ...s, opts: o.map((x) => x.t), a: o.findIndex((x) => x.ok) } })
   return { kind: 'ex', k, gi: i, max, pc, st: pc.steps.map(() => ({ tries: 0, done: false, val: '', msg: '', exp: false, got: 0, hint: false, pickd: null })), ps: 0, pts: 0, done: false }
 }
-export function makePart(k, rnd) {
+// zápočet: otázky 1–4 (ANO/NE 2 b, a–e 3 b, pořadí a–e jako na papíře)
+function zquiz(v) {
+  const qs = v === 'X' ? [...shuffle(AUTO.filter((q) => q.k === 'yn')).slice(0, 2), ...shuffle(AUTO.filter((q) => q.k === 'abc')).slice(0, 2)] : [1, 2, 3, 4].map((i) => AUTO.find((q) => q.id === v + i))
+  return { k: 'auto', t: 'Otázky 1–4 (ANO/NE, a–e)', max: 10, kind: 'quiz', letters: true, qs: qs.map((q) => ({ ...q, w: q.k === 'yn' ? 2 : 3, opts: q.o.map((t, j) => ({ t, ok: j === q.a })), pickd: null })), pts: 0, done: false }
+}
+// zápočet: úloha 5–8 složená z oddílů (graf / výběr); vk = varianta (A, B, … nebo X1 …), R = náhodná
+function taskPart(n, vk, not = null) {
+  const T = TASKS[n], keys = Object.keys(T.v)
+  if (vk === 'R') vk = pick(keys.filter((x) => x !== not))
+  const secs = T.v[vk].map(([t, id, max]) => (t === 'g' ? graphPart([grz(id)], max) : exPart('zap', false, max, ZGENS.findIndex((g) => g.id === id))))
+  return { k: 'k' + n, n, vk, kind: 'task', t: T.t, ep: T.ep, sc: T.sc, max: secs.reduce((a, x) => a + x.max, 0), secs, pts: 0, done: false }
+}
+export function makePart(k, rnd, not) {
+  if (k.startsWith('zq:')) return zquiz(k.slice(3))
+  if (/^t[5-8]:/.test(k)) return taskPart(+k[1], k.slice(3))
+  if (/^k[5-8]$/.test(k)) return taskPart(+k[1], 'R', not)
   const tp = TOPICS.find((x) => x.k === k)
   if (k === 'quiz' || k === 'quiz2') return { k, t: tp.t, max: tp.max, kind: 'quiz', qs: shuffle(k === 'quiz' ? QPOOL : QPOOL2).slice(0, 5).map((q) => ({ ...q, opts: shuffle(q.o.map((t, i) => ({ t, ok: i === 0 }))), pickd: null })), pts: 0, done: false }
   if (k === 'asad') return { ...graphPart(graphsFor('asad'), 2.5, tp.t), k }
@@ -44,7 +62,7 @@ export function makePart(k, rnd) {
   if (k === 'rMF') return { ...graphPart(graphsFor('mf'), 5, 'Úloha 3 · Mundell-Fleming'), k }
   return { k, t: tp.t, max: 5, kind: 'topic', graph: graphPart(graphsFor(k), 2), ex: exPart(k, rnd, 3), pts: 0, done: false }
 }
-const partPts = (p) => (p.kind === 'topic' ? p.graph.pts + p.ex.pts : p.pts)
+const partPts = (p) => (p.kind === 'topic' ? p.graph.pts + p.ex.pts : p.kind === 'task' ? p.secs.reduce((a, x) => a + partPts(x), 0) : p.pts)
 
 // ---------- odkaz na video ----------
 function VidBtn({ ep, sc = 0, label = 'Pustit kousek videa', goVideo }) {
@@ -54,18 +72,18 @@ function VidBtn({ ep, sc = 0, label = 'Pustit kousek videa', goVideo }) {
 
 // ---------- testovky ----------
 function QuizPart({ p, update, goVideo }) {
-  const w = p.max / p.qs.length
+  const wOf = (q) => q.w ?? p.max / p.qs.length
   return (
     <>
-      <p className="muted">Každá otázka {fmt(w, 1)} b. Klikni na odpověď, hned uvidíš, jak to je.</p>
+      <p className="muted">{p.letters ? 'ANO/NE za 2 b, a–e za 3 b. Jen jedna odpověď je správná.' : `Každá otázka ${fmt(p.max / p.qs.length, 1)} b.`} Klikni na odpověď, hned uvidíš, jak to je.</p>
       {p.qs.map((q, i) => (
         <div className="qitem" key={i}>
-          <p className="q">{i + 1}. {q.q}</p>
-          <div className="opts">
+          <p className="q">{i + 1}) {q.q}{p.letters && <small className="muted"> · {fmt(wOf(q), 0)} b</small>}</p>
+          <div className={'opts' + (q.k === 'yn' ? ' yn' : '')}>
             {q.opts.map((o, j) => (
               <button key={j} className={'opt' + (q.pickd != null && o.ok ? ' ok' : '') + (q.pickd === j && !o.ok ? ' no' : '')} disabled={q.pickd != null}
-                onClick={() => update((pp) => { const qq = pp.qs[i]; qq.pickd = j; if (qq.opts[j].ok) pp.pts += w; if (pp.qs.every((x) => x.pickd != null)) pp.done = true })}>
-                {o.t}
+                onClick={() => update((pp) => { const qq = pp.qs[i]; qq.pickd = j; if (qq.opts[j].ok) pp.pts += wOf(qq); if (pp.qs.every((x) => x.pickd != null)) pp.done = true })}>
+                {p.letters && q.k !== 'yn' && <span className="let">{'abcde'[j]})</span>}{o.t}
               </button>
             ))}
           </div>
@@ -91,14 +109,18 @@ function buildCurves(p, showCorrect) {
     if (showCorrect) { const t = BLTR[g.ans.tr]; cur.push({ id: 'BLok', k: 'BL', p: t.p, m: t.m, px: b.px, py: b.py, l: 'správně', c: 'g' }) }
     return { ax: BLBASE.ax, cur, eq: [], pts, movable: [] }
   }
-  const m = GB[g.market], cur = m.cur.slice(), eq = [[m.eq[0], m.eq[1], 'E₀', 'a', '₀', m.up]]
-  const addShift = (id, dp, col, suffix) => {
-    const b = m.cur.find((x) => x.id === id)
-    cur.push({ ...b, id: b.id + suffix, l: b.l + '₁', p: b.p + dp, c: col })
-    eq.push([m.eq[0] === id ? id + suffix : m.eq[0], m.eq[1] === id ? id + suffix : m.eq[1], 'E₁', col, '₁', m.up])
+  const m = GB[g.market], cur = m.cur.slice()
+  // páry křivek, jejichž průsečík se kreslí; u fondů v otevřené ekonomice dva (S s r*, I s r*) s popiskem na ose x
+  const pairs = m.eqs ? m.eqs.map(([a, b, lab, xl]) => ({ a, b, lab, xl })) : [{ a: m.eq[0], b: m.eq[1], lab: 'E', xl: null }]
+  const eq = pairs.map((q) => [q.a, q.b, q.lab ? q.lab + '₀' : '', 'a', '₀', m.up, q.xl])
+  const shift = (moves, col, suffix) => {
+    const ren = {}
+    moves.forEach(({ id, dp }) => { const b = m.cur.find((x) => x.id === id); cur.push({ ...b, id: id + suffix, l: b.l.split(' (')[0] + '₁', p: b.p + dp, c: col }); ren[id] = id + suffix })
+    pairs.forEach((q) => { if (ren[q.a] || ren[q.b]) eq.push([ren[q.a] || q.a, ren[q.b] || q.b, q.lab ? q.lab + '₁' : '', col, '₁', m.up, q.xl]) })
   }
-  if (p.gm.id && Math.abs(p.gm.p) >= 0.05) addShift(p.gm.id, p.gm.p, 's', '₁')
-  if (showCorrect) addShift(g.ans.curve, g.ans.dir * (kindOf(g, g.ans.curve) === 'SQ' ? 1.2 : 1.8), 'g', '✓')
+  const amt = (id) => (kindOf(g, id) === 'SQ' ? 1.2 : 1.8)
+  if (p.gm.id && Math.abs(p.gm.p) >= 0.05) shift([{ id: p.gm.id, dp: p.gm.p }], 's', '₁')
+  if (showCorrect) shift([{ id: g.ans.curve, dp: g.ans.dir * amt(g.ans.curve) }, ...(g.ans.also ? [{ id: g.ans.also.curve, dp: g.ans.also.dir * amt(g.ans.also.curve) }] : [])], 'g', '✓')
   return { ax: m.ax, cur, eq, pts: [], movable: p.done ? [] : m.movable }
 }
 
@@ -145,7 +167,7 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
     ...baseCur.map((c, i) => ({ k: 'c:' + c.id, t: `Křivka ${CIRC[i]}`, col: c.c === 's' ? 's' : 'a', show: c.l, ok: (v) => curveOk(c.id, c.l, v) })),
   ]
   const dirWord = (d, id = g.ans.curve) => dirWordFor(kindOf(g, id), d)
-  const vert = (id) => ['SQ', 'RAY', 'PE'].includes(kindOf(g, id))
+  const vert = (id) => ['SQ', 'RAY', 'PE', 'H'].includes(kindOf(g, id))
   const lim = p.gm.id && kindOf(g, p.gm.id) === 'SQ' ? 2 : 3
   const setP = (v) => update((pp) => { pp.gm.p = Math.max(-lim, Math.min(lim, Math.round(v * 10) / 10)) })
   const onGrab = (id, e) => {
@@ -164,7 +186,7 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
         pp.fb = { kind: 'no', lines: [isBL ? 'Ještě to není hotové: vyber, co přímka udělá, a u každé veličiny klikni na ↑, ↓ nebo =.' : 'Ještě to není hotové: vyber křivku, posuň ji a u každé veličiny klikni na ↑, ↓ nebo =.'] }
         return
       }
-      const per = ef.length === 2 ? 0.5 : 1
+      const per = 1 / ef.length
       const okE = ef.map((x, i) => !giveUp && pp.eff[i] === a.eff[i])
       let raw = 0, lines = []
       if (pp.lab) { raw += pp.lab.got; lines.push(pp.lab.got > 0 ? { ok: true, t: `✓ Popis os a křivek (${fmt(pp.lab.got * scale, 2)} b)` } : { ok: false, t: '✗ Popis os a křivek: 0 b (na písemce je graf bez popisu za nulu).' }) }
@@ -234,7 +256,7 @@ function GraphPart({ p, update, goVideo, training, onNew }) {
           <p className="muted">Zelená čárkovaná = správný posun. Za tenhle graf máš <b>{fmt(p.pts, 2)} z {fmt(p.max, 1)} b</b>.</p>
           <div className="why"><b>Vysvětlení po krocích</b>
             <div>1. <b>{isBL ? 'Co se hýbe' : 'Která křivka'}:</b> {g.d[0]}</div>
-            <div>2. <b>Kam:</b> {g.d[1]}</div>
+            <div>2. <b>Kam:</b> {g.d[1]}{g.ans.also && <> Zelená {g.ans.also.curve} ukazuje, jak se pohne i druhá křivka.</>}</div>
             <div>3. <b>Co se stane:</b> {g.d[2]}</div>
             {g.f && <div><b>Vzorec:</b> <span className="fx">{g.f}</span></div>}
             <div className="row"><VidBtn ep={g.ep} sc={g.sc} label="Pustit přesně tuhle scénu ve videu" goVideo={goVideo} />{training && onNew && <button className="btn ghost sm" onClick={onNew}>Jiná situace</button>}</div>
@@ -310,7 +332,7 @@ function ExamplePart({ p, update, goVideo, training, onNew }) {
         })}
       </div>
       {p.done && (
-        <div className="exp"><b>Hotovo: {fmt(p.pts, 2)} z {fmt(p.max, 1)} b.</b> Na písemce piš vzorec, dosazení a výsledek, ať dostaneš body i za postup.
+        <div className="exp"><b>Hotovo: {fmt(p.pts, 2)} z {fmt(p.max, 1)} b.</b> {pc.steps.every((s) => s.opts) ? 'Na papír to napiš stručně vlastními slovy, celé věty nejsou potřeba.' : 'Na písemce piš vzorec, dosazení a výsledek, ať dostaneš body i za postup.'}
           {training && onNew && <div className="row"><button className="btn ghost sm" onClick={onNew}>Stejný typ, jiná čísla</button></div>}
         </div>
       )}
@@ -351,6 +373,27 @@ function TopicPart({ p, update, goVideo, training, rnd }) {
   )
 }
 
+// ---------- zápočet: úloha 5–8 po oddílech a), b), c) ----------
+function TaskPart({ p, update, goVideo, training, onNew }) {
+  const up = (i) => (fn) => update((pp) => { fn(pp.secs[i]); pp.done = pp.secs.every((x) => x.done) })
+  const open = p.secs.findIndex((x) => !x.done), last = open < 0 ? p.secs.length - 1 : open
+  return (
+    <>
+      <div className="tags">{/^[A-Z]$/.test(p.vk) ? <span className="tag">jako ve variantě {p.vk}</span> : <span className="tag s">varianta navíc</span>}<span className="muted">{p.secs.map((x) => fmt(x.max, 0)).join(' + ')} = {fmt(p.max, 0)} b</span></div>
+      {p.secs.map((x, i) => i > last ? null : (
+        <div className="tsec" key={i}>
+          <h3 className="partH"><span className="badge">{'abcd'[i]}</span> {x.kind === 'graph' ? 'Graf: popiš, posuň, urči dopady' : 'Napiš na papír'} <span className="muted">· {fmt(x.max, 1)} b</span></h3>
+          {x.kind === 'graph' ? <GraphPart p={x} update={up(i)} goVideo={goVideo} training={training} /> : <ExamplePart p={x} update={up(i)} goVideo={goVideo} training={false} />}
+        </div>
+      ))}
+      {open >= 0 && open < p.secs.length - 1 && <p className="muted">Další oddíl se odemkne, až tenhle zkontroluješ.</p>}
+      {p.done && training && (
+        <div className="row"><VidBtn ep={p.ep} sc={p.sc} label="Video k téhle úloze" goVideo={goVideo} /><button className="btn" onClick={onNew}>Jiná úloha {p.n} ▶</button></div>
+      )}
+    </>
+  )
+}
+
 // ---------- hlavní komponenta testu ----------
 export function Test({ goVideo, pending, clearPending, onResult }) {
   const [T, setT] = useState(null)
@@ -358,19 +401,22 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
   const [rnd, setRnd] = useState(() => LS.get('m2v_rnd', true))
   const [result, setResult] = useState(null)
   const [test, setTestState] = useState(() => LS.get('m2v_test', 1))
+  const [drill, setDrill] = useState(false)
   const setTest = (v) => { setTestState(v); LS.set('m2v_test', v) }
 
   useEffect(() => { if (pending) { start(pending); clearPending() } }) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!T || !T.limit) return; const id = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(id) }, [T && T.t0, T && T.limit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function start(mode, variant = null) {
+    if (mode === 'auto') { setResult(null); setT(null); setTest(2); setDrill(true); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+    setDrill(false)
     const tn = testOf(mode)
-    const keys = mode === 'real2' ? REAL2_KEYS : mode === 'full' || mode === 'full2' ? TOPICS.filter((t) => t.test === tn).map((t) => t.k) : mode === 'grafy' || mode === 'grafy2' ? [mode, mode, mode, mode] : [mode]
+    const keys = mode === 'zap' ? ['zq:' + variant, ...[5, 6, 7, 8].map((n) => `t${n}:${variant === 'X' ? 'R' : variant}`)] : mode === 'real2' ? REAL2_KEYS : mode === 'full' || mode === 'full2' ? TOPICS.filter((t) => t.test === tn).map((t) => t.k) : mode === 'grafy' || mode === 'grafy2' ? [mode, mode, mode, mode] : [mode]
     setResult(null)
     setTest(tn)
     // pevná varianta = stejné zadání pokaždé (seed), bez varianty = náhodně
-    const parts = withSeed(variant ? varKey(mode, variant) + (rnd ? ':r' : '') : null, () => keys.map((k) => makePart(k, mode === 'real2' ? false : rnd)))
-    setT({ mode, variant, test: tn, rnd, i: 0, t0: Date.now(), limit: isExam(mode) ? 45 * 60 : 0, parts })
+    const parts = mode === 'zap' ? keys.map((k) => makePart(k, false)) : withSeed(variant ? varKey(mode, variant) + (rnd ? ':r' : '') : null, () => keys.map((k) => makePart(k, mode === 'real2' ? false : rnd)))
+    setT({ mode, variant, test: tn, rnd, i: 0, t0: Date.now(), limit: mode === 'zap' ? 60 * 60 : isExam(mode) ? 45 * 60 : 0, parts })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const update = (fn) => setT((t) => { const c = clone(t); fn(c.parts[c.i]); return c })
@@ -381,13 +427,15 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
     LS.set('m2v_hist', hist.slice(-20))
     if (T.mode === 'full') LS.set('m2v_best', Math.max(LS.get('m2v_best', 0), total))
     if (T.mode === 'full2') LS.set('m2v_best2', Math.max(LS.get('m2v_best2', 0), total))
-    if (T.variant) { const vb = LS.get('m2v_var', {}); const k = varKey(T.mode, T.variant); vb[k] = { best: Math.max(vb[k] ? vb[k].best : 0, total), n: (vb[k] ? vb[k].n : 0) + 1 }; LS.set('m2v_var', vb) }
+    if (T.mode === 'zap') { const zb = LS.get('m2v_zap', {}); const o = zb[T.variant] || { best: 0, n: 0 }; zb[T.variant] = { best: Math.max(o.best, total), n: o.n + 1 }; LS.set('m2v_zap', zb); LS.set('m2v_bestZ', Math.max(LS.get('m2v_bestZ', 0), total)) }
+    else if (T.variant) { const vb = LS.get('m2v_var', {}); const k = varKey(T.mode, T.variant); vb[k] = { best: Math.max(vb[k] ? vb[k].best : 0, total), n: (vb[k] ? vb[k].n : 0) + 1 }; LS.set('m2v_var', vb) }
     setResult({ total, max, secs: Math.floor((Date.now() - T.t0) / 1000), parts: T.parts, mode: T.mode, variant: T.variant })
     if (onResult) onResult()
     setT(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  if (drill) return <Drill goVideo={goVideo} onBack={() => setDrill(false)} onDraw={(n) => start('k' + n)} />
   if (result) return <Results r={result} goVideo={goVideo} onAgain={(m, v) => start(m, v)} onBack={() => setResult(null)} />
   if (!T) {
     const hist = LS.get('m2v_hist', []), vb = LS.get('m2v_var', {}), fullMode = test === 1 ? 'full' : 'full2'
@@ -408,6 +456,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
             <button role="tab" aria-selected={test === 1} onClick={() => setTest(1)}>1. písemka<small>cv. 2–6 · AS-AD, úspory, fondy, peníze, kurz</small></button>
             <button role="tab" aria-selected={test === 2} onClick={() => setTest(2)}>2. písemka<small>cv. 8–11 · Solow, multiplikátory, IS-LM, Mundell-Fleming</small></button>
           </div>
+          {test === 2 && <ZapStart start={start} />}
           {test === 1 ? (
             <>
               <h2>1. písemka nanečisto: stejná struktura jako v pátek.</h2>
@@ -415,7 +464,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
             </>
           ) : (
             <>
-              <h2>2. písemka nanečisto: cvičení 8 až 11.</h2>
+              <h2 className="h-older">Další trénink: příklady s výpočty (cvičení 8 až 11)</h2>
               <p className="muted">5 testovek po 1 bodu (5 b) a čtyři příklady po 5 bodech: Solowův model, trh zboží s multiplikátory, IS-LM a Mundell-Fleming. U každého nejdřív popíšeš a posuneš graf (2 b), pak počítáš (3 b). Ke každému tématu je video (díly 6 až 11) a tahák se vzorci. <b>Nejdřív zkus „Opravdové zadání“</b>: to padlo na písemce, rozbor je ve videu 11.</p>
             </>
           )}
@@ -449,7 +498,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
     <section>
       <div className="card">
         <div className="tbar">
-          <span>{T.variant ? <span className="tag">varianta {T.variant}</span> : null} Část <b>{T.i + 1}/{T.parts.length}</b> · {p.t} · max {fmt(p.max, 1)} b</span>
+          <span>{T.variant ? <span className="tag">{T.mode === 'zap' ? (T.variant === 'X' ? 'zápočet · mix' : 'zápočet ' + T.variant) : 'varianta ' + T.variant}</span> : null} Část <b>{T.i + 1}/{T.parts.length}</b> · {p.t} · max {fmt(p.max, 1)} b</span>
           <span className="pts">získáno <b>{fmt(got, 2)}</b> b</span>
           {left != null && <span className={'timer' + (left < 300 ? ' warn' : '')} data-tick={tick}>{left >= 0 ? '⏱ ' + mmss(left) : '⏱ čas vypršel'}</span>}
         </div>
@@ -462,6 +511,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
         {p.kind === 'quiz' && <QuizPart p={p} {...common} />}
         {p.kind === 'graph' && <GraphPart p={p} {...common} onNew={() => setT((t) => { const c = clone(t); c.parts[c.i] = makePart(p.k, rnd); return c })} />}
         {p.kind === 'topic' && <TopicPart p={p} {...common} rnd={rnd} />}
+        {p.kind === 'task' && <TaskPart p={p} {...common} key={T.i + ':' + p.vk} onNew={() => setT((t) => { const c = clone(t); c.parts[c.i] = makePart(p.k, rnd, p.vk); return c })} />}
         <div className="row">
           {p.done && (T.i < T.parts.length - 1
             ? <button className="btn" onClick={() => { setT((t) => ({ ...t, i: t.i + 1 })); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Pokračovat na další část ▶</button>
@@ -477,20 +527,21 @@ function Results({ r, goVideo, onAgain, onBack }) {
   const pass = r.total >= r.max / 2
   const weak = r.parts.filter((p) => partPts(p) < p.max * 0.6)
   const pct = Math.min(100, (r.total / r.max) * 100)
-  const full = r.mode === 'full' || r.mode === 'full2', again = testOf(r.mode) === 2 ? 'full2' : 'full'
-  const nextV = r.variant ? VARS[(VARS.indexOf(r.variant) + 1) % VARS.length] : null
-  const vids = weak.map((p) => { const tp = TOPICS.find((t) => t.k === p.k); return tp ? tp.ep : ALLG[p.gi] ? ALLG[p.gi].ep : null }).filter((ep) => ep != null)
+  const zap = r.mode === 'zap', full = r.mode === 'full' || r.mode === 'full2' || zap, again = zap ? 'zap' : testOf(r.mode) === 2 ? 'full2' : 'full'
+  const VL = zap ? [...ZVARS, 'X'] : VARS
+  const nextV = r.variant ? VL[(VL.indexOf(r.variant) + 1) % VL.length] : null
+  const vids = [...new Set(weak.map((p) => { const tp = TOPICS.find((t) => t.k === p.k); return p.ep ?? (tp ? tp.ep : ALLG[p.gi] ? ALLG[p.gi].ep : null) }).filter((ep) => ep != null))]
   return (
     <section>
       <div className="card res">
         <div className="ring" style={{ '--pct': pct }}><div><b>{fmt(r.total, 1)}</b><small>z {fmt(r.max, 1)} b</small></div></div>
         <div className={'verdict ' + (pass ? 'ok' : 'no')}>{pass ? 'To by na pátek stačilo.' : 'Ještě to chce trénink.'}</div>
-        <p className="muted">{r.variant ? `Varianta ${r.variant}. ` : ''}{full ? 'Hranice je 12,5 b. ' : ''}Čas: {mmss(r.secs)}.</p>
+        <p className="muted">{r.variant ? (zap ? (r.variant === 'X' ? 'Zápočet, mix. ' : `Zápočet, varianta ${r.variant}. `) : `Varianta ${r.variant}. `) : ''}{full ? `Hranice je ${fmt(r.max / 2, 1)} b. ` : ''}Čas: {mmss(r.secs)}.</p>
         <table>
           <thead><tr><th>Část</th><th className="n">Body</th><th className="n">Max</th><th></th></tr></thead>
           <tbody>
             {r.parts.map((p, i) => (
-              <tr key={i}><td>{p.t}{p.kind === 'topic' && <small className="muted"> (graf {fmt(p.graph.pts, 1)} + výpočet {fmt(p.ex.pts, 1)})</small>}</td><td className="n">{fmt(partPts(p), 2)}</td><td className="n">{fmt(p.max, 1)}</td><td>{partPts(p) < p.max * 0.6 ? <span className="tag s">zopakovat</span> : <span className="tag">ok</span>}</td></tr>
+              <tr key={i}><td>{p.t}{p.kind === 'topic' && <small className="muted"> (graf {fmt(p.graph.pts, 1)} + výpočet {fmt(p.ex.pts, 1)})</small>}{p.kind === 'task' && <small className="muted"> ({p.secs.map((x) => fmt(partPts(x), 1)).join(' + ')})</small>}</td><td className="n">{fmt(partPts(p), 2)}</td><td className="n">{fmt(p.max, 1)}</td><td>{partPts(p) < p.max * 0.6 ? <span className="tag s">zopakovat</span> : <span className="tag">ok</span>}</td></tr>
             ))}
           </tbody>
         </table>
@@ -498,16 +549,52 @@ function Results({ r, goVideo, onAgain, onBack }) {
           <>
             <h3>{vids.length ? 'Co si pustit znovu' : 'Co zopakovat'}</h3>
             {vids.length > 0 && <div className="row">{vids.map((ep, i) => <VidBtn key={i} ep={ep} label={EPS[ep].t} goVideo={goVideo} />)}</div>}
-            <div className="row">{weak.map((p, i) => <button key={i} className="btn sm" onClick={() => onAgain(p.k)}>Znovu: {p.t}</button>)}</div>
+            <div className="row">{weak.map((p, i) => <button key={i} className="btn sm" onClick={() => onAgain(p.k)}>{p.k === 'auto' ? 'Autoškola: otázky' : p.kind === 'task' ? 'Kreslení: ' + p.t.split(' · ')[0] : 'Znovu: ' + p.t}</button>)}</div>
           </>
         ) : <p>Všechny části nad 60 %. Zkus to ještě jednou s novými čísly, ať to v pátek jde samo.</p>}
         <div className="row">
-          {nextV && <button className="btn" onClick={() => onAgain(again, nextV)}>Další varianta {nextV} ▶</button>}
-          {r.variant && <button className="btn ghost" onClick={() => onAgain(again, r.variant)}>Varianta {r.variant} znovu</button>}
-          <button className={'btn' + (nextV ? ' ghost' : '')} onClick={() => onAgain(again)}>Celá {testOf(r.mode)}. písemka · náhodná</button>
+          {nextV && <button className="btn" onClick={() => onAgain(again, nextV)}>{nextV === 'X' ? 'Zápočet mix ▶' : `Další varianta ${nextV} ▶`}</button>}
+          {r.variant && <button className="btn ghost" onClick={() => onAgain(again, r.variant)}>{r.variant === 'X' ? 'Nový mix' : `Varianta ${r.variant} znovu`}</button>}
+          {!zap && <button className={'btn' + (nextV ? ' ghost' : '')} onClick={() => onAgain(again)}>Celá {testOf(r.mode)}. písemka · náhodná</button>}
           <button className="btn ghost" onClick={onBack}>Zpět na výběr</button>
         </div>
       </div>
     </section>
+  )
+}
+
+// ---------- 2. písemka: zápočet ve třech krocích ----------
+const KR = { 5: 'Fondy, otevřená ekon.', 6: 'Solow', 7: 'Kříž, peníze, IS-LM', 8: 'Mundell-Fleming' }
+function ZapStart({ start }) {
+  const st = autoStats(), zb = LS.get('m2v_zap', {})
+  return (
+    <div className="zap">
+      <h2>Zápočet přesně jako na papíře</h2>
+      <p className="muted">Otázky 1–4 (ANO/NE za 2 b, a–e za 3 b) a úlohy 5–8 za 8 + 10 + 12 + 10 b. Celkem <b>50 b, projdeš s 25</b>. Natrénuj to ve třech krocích: nejdřív otázky jako v autoškole, pak kreslení, nakonec celé zadání na ostro. Rozbor úloh je ve videu 12.</p>
+      <div className="zsteps">
+        <button className="mode zstep" onClick={() => start('auto')}>
+          <span className="znum">1</span><b>Autoškola: otázky 1–4</b>
+          <small>{st.total} otázek ANO/NE a a–e pořád dokola. Co nevíš, vrací se častěji, dokud to dvakrát po sobě nedáš.</small>
+          <span className="zbar" aria-label={`umíš ${st.known} z ${st.total}`}><i style={{ width: (st.known / st.total) * 100 + '%' }} /></span>
+          <small><b>{st.known}</b> z {st.total} umíš · {st.seen} viděno</small>
+        </button>
+        <div className="mode zstep">
+          <span className="znum">2</span><b>Kreslení: úlohy 5–8</b>
+          <small>Jedna úloha po druhé, bez času. Popiš osy a křivky, posuň, vyplň tabulku. Pak „Jiná úloha“.</small>
+          <div className="zk">{[5, 6, 7, 8].map((n) => <button key={n} className="btn ghost sm" onClick={() => start('k' + n)}><b>{n}</b> {KR[n]}</button>)}</div>
+        </div>
+        <div className="mode zstep">
+          <span className="znum">3</span><b>Na ostro: celé zadání</b>
+          <small>60 minut, 50 bodů, bez nápověd. Varianty jsou podle zadání, která kolují (A, B, D, F, G).</small>
+          <div className="variants">
+            {[...ZVARS, 'X'].map((v) => { const r = zb[v]; return (
+              <button key={v} className={'vchip' + (r ? (r.best >= 25 ? ' ok' : ' no') : '')} onClick={() => start('zap', v)} title={v === 'X' ? 'náhodný mix úloh' : ZDESC[v]}>
+                <b>{v === 'X' ? 'mix' : v}</b>{r ? <small>{fmt(r.best, 1)}/50 · {r.n}×</small> : <small>{v === 'X' ? 'náhodně' : 'nová'}</small>}
+              </button>
+            ) })}
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

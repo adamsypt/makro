@@ -68,6 +68,9 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
     : { '--gA': 'var(--accent)', '--gS': 'var(--shift)', '--gG': 'var(--good)', '--gK': 'var(--ink)', '--gGrid': 'var(--grid)' }
   const byId = {}
   curves.forEach((c) => (byId[c.id] = c))
+  // popisky na ose x u rovnováh s vlastním jménem (S, I): když padnou na stejné místo, sloučí se do „S = I“
+  const xlab = eq.map(() => null), xpos = eq.map(([a, b, , , idx = '', , xl]) => { if (!xl || blind) return null; const q = inter(byId[a], byId[b]); return q ? { x: q[0], t: xl + idx } : null })
+  xpos.forEach((p, i) => { if (!p) return; const j = xpos.findIndex((o, k) => k < i && o && Math.abs(o.x - p.x) < 0.35); if (j >= 0) xlab[j] = xlab[j] + ' = ' + p.t; else xlab[i] = p.t })
   const grid = []
   for (let i = 1; i <= 9; i++) {
     grid.push(<line key={'v' + i} x1={X(i)} y1={Y(0)} x2={X(i)} y2={Y(9.8)} stroke="var(--gGrid)" />)
@@ -121,7 +124,7 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
         const mx = (X(a[0]) + X(b[0])) / 2 + (Y(a[1]) - Y(b[1])) * 0.35, my = (Y(a[1]) + Y(b[1])) / 2 + (X(b[0]) - X(a[0])) * 0.35
         return <path key={'ar' + animKey} className="shiftarrow" d={`M${X(a[0])},${Y(a[1])}Q${mx},${my} ${X(b[0])},${Y(b[1])}`} fill="none" stroke="var(--gS)" strokeWidth="2.2" markerEnd={`url(#${mk}s)`} pathLength="1" />
       })()}
-      {eq.map(([a, b, lab, col = 'a', idx = '', up = null], i) => {
+      {eq.map(([a, b, lab, col = 'a', idx = '', up = null, xl = null], i) => {
         const q = inter(byId[a], byId[b])
         if (!q) return null
         const [x, y] = q, cc = COL[col], upc = up && byId[up], yu = upc ? fn(upc)(x) : null
@@ -144,9 +147,9 @@ export function Graph({ ax, curves, eq = [], pts = [], movable = [], dark = fals
                 {lab}
               </text>
             )}
-            {xs && (
+            {(xl ? xlab[i] : xs) && (
               <text x={X(x)} y={Y(0) + 12} textAnchor="middle" fontSize="9.5" fill={cc} fontFamily="JetBrains Mono,monospace">
-                {xs + idx}
+                {xl ? xlab[i] : xs + idx}
               </text>
             )}
             {ys && !upc && (
@@ -183,6 +186,7 @@ export const AX = {
   il: ['Y (produkt)', 'r (úroková míra)', 'Y', 'r'],
   mf: ['Y (produkt)', 'ε (kurz, ↑ = silnější měna)', 'Y', 'ε'],
   kc: ['Y (produkt = důchod)', 'PE (plánované výdaje)', 'Y', 'PE'],
+  lfo: ['S, I (zapůjčitelné fondy)', 'r (reálná úroková míra)', '', ''],
 }
-export const dirWordFor = (k, d) => (k === 'SQ' || k === 'PE' ? (d > 0 ? 'nahoru' : 'dolů') : k === 'RAY' ? (d > 0 ? 'strměji (nahoru)' : 'plošeji (dolů)') : d > 0 ? 'doprava' : 'doleva')
+export const dirWordFor = (k, d) => (k === 'SQ' || k === 'PE' || k === 'H' ? (d > 0 ? 'nahoru' : 'dolů') : k === 'RAY' ? (d > 0 ? 'strměji (nahoru)' : 'plošeji (dolů)') : d > 0 ? 'doprava' : 'doleva')
 export const c = (id, k, p, l, col = 'a', extra = {}) => ({ id, k, p, l, c: col, ...extra })

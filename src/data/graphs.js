@@ -7,6 +7,13 @@ export const GB = {
   MM: { ax: AX.mm, cur: [c('(M/P)ˢ', 'V', 5, '(M/P)ˢ'), c('L(r,Y)', 'D', 0, 'L(r,Y)')], movable: ['(M/P)ˢ', 'L(r,Y)'], eq: ['(M/P)ˢ', 'L(r,Y)'], ef: ['r'] },
   EX: { ax: AX.ext, cur: [c('S − I', 'V', 5, 'S − I'), c('NX(ε)', 'D', 0, 'NX(ε)')], movable: ['S − I', 'NX(ε)'], eq: ['S − I', 'NX(ε)'], ef: ['ε (síla měny)', 'NX'] },
   SO: { ax: AX.so, cur: [c('f(k)', 'SQ', 5, 'f(k)', 'k'), c('sf(k)', 'SQ', 0, 'sf(k)'), c('(δ+n)k', 'RAY', 0, '(δ+n)k')], movable: ['sf(k)', '(δ+n)k'], eq: ['sf(k)', '(δ+n)k'], up: 'f(k)', ef: ['k*', 'y*'] },
+  // zápočet, úloha 5: zapůjčitelné fondy v malé otevřené ekonomice (S rostoucí, I klesající, r* vodorovně)
+  LFO: { ax: AX.lfo, cur: [c('S', 'U', 0, 'S(r)'), c('I(r)', 'D', 0, 'I(r)'), c('r*', 'H', 5, 'r*', 'k')], movable: ['S', 'I(r)', 'r*'], eq: ['S', 'r*'], eqs: [['S', 'r*', '', 'S'], ['I(r)', 'r*', '', 'I']], ef: ['NX', 'S − I', 'r (domácí)', 'r*'] },
+  LFOi: { ax: AX.lfo, cur: [c('S', 'U', 0, 'S(r)'), c('I(r)', 'D', 0, 'I(r)'), c('r*', 'H', 3.4, 'r*', 'k')], movable: ['S', 'I(r)', 'r*'], eq: ['S', 'r*'], eqs: [['S', 'r*', '', 'S'], ['I(r)', 'r*', '', 'I']], ef: ['NX', 'S − I', 'r (domácí)', 'r*'] },
+  // zápočet, úloha 8: Mundell-Fleming s tabulkou ε, NX, Y
+  MF3: { ax: AX.mf, cur: [c('IS*', 'D', 0, 'IS*'), c('LM*', 'V', 5, 'LM*')], movable: ['IS*', 'LM*'], eq: ['IS*', 'LM*'], ef: ['ε (kurz)', 'NX', 'Y'] },
+  // pevný kurz: vodorovná čára ε̄, kterou centrální banka drží
+  MFfix: { ax: AX.mf, cur: [c('IS*', 'D', 0, 'IS*'), c('LM*', 'V', 5, 'LM*'), c('ε̄', 'H', 5, 'ε̄ (pevný)', 'k')], movable: ['IS*', 'LM*'], eq: ['IS*', 'LM*'], ef: ['ε (kurz)', 'NX', 'Y'] },
   KC: { ax: AX.kc, cur: [c('Y=PE', 'RAY', 0.8333, 'Y = PE', 'k'), c('PE', 'PE', 0, 'PE')], movable: ['PE', 'Y=PE'], eq: ['PE', 'Y=PE'], ef: ['Y'] },
   IL: { ax: AX.il, cur: [c('IS', 'D', 0, 'IS'), c('LM', 'U', 0, 'LM')], movable: ['IS', 'LM'], eq: ['IS', 'LM'], ef: ['Y', 'r'] },
   MF: { ax: AX.mf, cur: [c('IS*', 'D', 0, 'IS*'), c('LM*', 'V', 5, 'LM*')], movable: ['IS*', 'LM*'], eq: ['IS*', 'LM*'], ef: ['ε (síla měny)', 'Y'] },
@@ -122,7 +129,7 @@ const CUR_ALIAS = {
   IS: ['is'], LM: ['lm'], 'IS*': ['is*', 'is'], 'LM*': ['lm*', 'lm'],
 }
 // stejné křivky pod názvy, které používají testové grafy
-Object.assign(CUR_ALIAS, { 'f(k)': ['f(k)', 'f', 'y', 'produkce', 'fk', 'y=f(k)', 'produkcnifunkce'], 'Y=PE': ['y=pe', 'pe=y', '45', '45°', 'osa45', 'y=ae', 'y'], PE: ['pe', 'planovanevydaje', 'c+i+g', 'ae', 'vydaje', 'pe=c+i+g'],  '(M/P)ˢ': CUR_ALIAS.MS, 'L(r,Y)': CUR_ALIAS.L, 'I(r)': CUR_ALIAS.I, 'S − I': CUR_ALIAS.SI, 'NX(ε)': CUR_ALIAS.NX })
+Object.assign(CUR_ALIAS, { 'f(k)': ['f(k)', 'f', 'y', 'produkce', 'fk', 'y=f(k)', 'produkcnifunkce'], 'Y=PE': ['y=pe', 'pe=y', '45', '45°', 'osa45', 'y=ae', 'y'], PE: ['pe', 'planovanevydaje', 'c+i+g', 'ae', 'vydaje', 'pe=c+i+g'],  'ε̄': ['e', 'e*', 'ebar', 'e-', 'pevnykurz', 'fixnikurz', 'pevny', 'e(pevny)', 'e(fixni)'], 'r*': ['r*', 'svetovyurok', 'svetovauroskovamira', 'svetovaurokovamira', 'zahranicniurok', 'zahranicniurokovamira', 'r*svet', 'rsvet', 'r*=r'], '(M/P)ˢ': CUR_ALIAS.MS, 'L(r,Y)': CUR_ALIAS.L, 'I(r)': CUR_ALIAS.I, 'S − I': CUR_ALIAS.SI, 'NX(ε)': CUR_ALIAS.NX })
 const AX_ALIAS = [
   [/^Y /, ['y', 'produkt', 'hdp', 'duchod']], [/^P /, ['p', 'cenovahladina', 'ceny', 'cena']], [/^S, I/, ['s,i', 'si', 's/i', 'fondy', 'zapujcitelnefondy', 'uspory,investice', 'usporyainvestice', 's;i']],
   [/^r /, ['r', 'urok', 'realnyurok', 'urokovamira', 'urokmira']], [/^M\/P/, ['m/p', 'realnepenize', 'penize', 'm', 'mp']], [/^NX/, ['nx', 'cistyexport', 'export']],
