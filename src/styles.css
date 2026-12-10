@@ -383,3 +383,9 @@ button.zstep:hover { transform: translateY(-2px); }
 .chip.sym { min-width: 40px; font-size: 1.05rem; padding: 0 10px; }
 .fb .tip, .tip { color: var(--ink); font-size: .9rem; margin-top: 4px; }
 .labrow .right .tip { font: 400 .82rem var(--f-body); color: var(--muted); }
+.kbtn.box { cursor: default; }
+.kbtn.box:hover { transform: none; box-shadow: none; border-color: var(--line); }
+.kbtn .zk { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.sets.models .setchip { min-width: 0; padding: 6px 10px; cursor: default; }
+.sets.models .setchip[aria-current="true"] { border-color: var(--shift); box-shadow: 0 0 0 2px color-mix(in srgb, var(--shift) 25%, transparent); }
+@media (min-width: 820px) { .kbtn.box { grid-column: span 2; } }

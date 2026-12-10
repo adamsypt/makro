@@ -1,4 +1,5 @@
 import { fmt, pick } from '../lib/util.js'
+import { GB, GR2 } from './graphs.js'
 
 // Zápočet (2. písemka) přesně podle papíru: otázky 1–4 (ANO/NE, a–e), úlohy 5–8 (grafy + tabulky).
 // Správné odpovědi jsou ověřené. Kde se liší od kolujících řešení spolužáků, je to napsané ve vysvětlení.
@@ -258,3 +259,62 @@ export const ZDESC = {
   F: 'fondy: dovozce + expanze v eurozóně · Solow δ↑ + endogenní · investice ve 4 grafech · M-F monet. restrikce',
   G: 'fondy: dovozce + domácí restrikce · Solow s↓ + rozdíly · fisk. expanze ve 4 grafech · M-F pevný, clo',
 }
+
+// ---------- podotázky ke Kájiným grafům (samostatný dril po desítkách) ----------
+// Šipky k*, y*, Y, r, ε, NX; tabulka u Solowa; multiplikátor; účinnost politiky v M-F.
+// Pořadí: Solow, kříž a multiplikátor, IS-LM, Mundell-Fleming.
+const short = (n) => n.split(' (')[0]
+const FLIP = { '↑': '↓', '↓': '↑', '=': '=' }
+const combos = (n) => (n === 0 ? [[]] : combos(n - 1).flatMap((c) => ['↑', '↓', '='].map((v) => [...c, v])))
+function effQ(id, grp, pre, sit, ef, eff, x, ep, sc) {
+  const names = ef.map(short), say = (e) => names.map((nm, i) => `${nm} ${e[i]}`).join(', ')
+  const right = say(eff), flip = say(eff.map((v) => FLIP[v]))
+  // rušivé: nejdřív opačné znaménko, pak „vše roste“ a další kombinace v pevném pořadí
+  const others = combos(ef.length).map(say).filter((t) => t !== right && t !== flip)
+  others.sort((a, b) => (b.match(/↑/g) || []).length - (a.match(/↑/g) || []).length)
+  const o = [right, ...(flip !== right ? [flip] : []), ...others].slice(0, 4)
+  return { id, grp, k: 'abc', q: `${pre}${sit} Co se stane s ${names.join(names.length > 2 ? ', ' : ' a ').replace(/, ([^,]*)$/, ' a $1')}?`, o, a: 0, x, ep, sc }
+}
+const pyn = (id, grp, q, ans, x, ep, sc) => ({ id, grp, k: 'yn', q, o: ['ANO', 'NE'], a: ans ? 0 : 1, x, ep, sc })
+const pabc = (id, grp, q, o, x, ep, sc) => ({ id, grp, k: 'abc', q, o, a: 0, x, ep, sc })
+const clean = (q) => q.replace(/\s*Zakresli[^.]*\./g, '').replace(/^Plovoucí kurz: /, 'plovoucí kurz, ').trim()
+const SO_SIT = { so_s_up: 'Míra úspor s vzroste.', so_n_up: 'Růst populace n vzroste.', so_d_up: 'Míra opotřebení δ vzroste.', so_s_dn: 'Míra úspor s klesne.', so_n_dn: 'Růst populace n klesne.', so_d_dn: 'Míra opotřebení δ klesne.' }
+const MF_SIT = { mf_flexM: 'plovoucí kurz, monetární expanze (M ↑).', mf_flexMm: 'plovoucí kurz, monetární restrikce (M ↓).', mf_flexG: 'plovoucí kurz, fiskální expanze (G ↑).', mf_flexP: 'plovoucí kurz, clo nebo dovozní kvóty.', mf_fixG: 'pevný kurz, fiskální expanze (G ↑).', mf_fixM: 'pevný kurz, monetární expanze (M ↑).', mf_fixP: 'pevný kurz, clo nebo dovozní kvóty.' }
+const Z6K = { so_s_up: 's+', so_s_dn: 's-', so_n_up: 'n+', so_n_dn: 'n-', so_d_up: 'd+', so_d_dn: 'd-' }
+const TEMPOS = [...new Set(Object.values(Z6).map((v) => v[1]))]
+const DLS = ['nezmění se', 'zvýší se (to je ta změna)', 'sníží se (to je ta změna)']
+const exOf = (g) => `${g.d[0]} ${g.d[2]}`
+export const PODO = [
+  // Solow: šipky a tabulka
+  ...Object.entries(SO_SIT).flatMap(([id, sit]) => {
+    const g = grz(id), [what, tempo, dl, l1, l2] = Z6[Z6K[id]]
+    return [
+      effQ('p_' + id, 'Solow', 'Solow: ', sit, GB.SO.ef, g.ans.eff, exOf(g), g.ep, g.sc),
+      pabc('pt_' + id, 'Solow', `Solow, tabulka: co se při ${what} stane s tempem růstu HDP na obyvatele?`, [tempo, ...TEMPOS.filter((t) => t !== tempo).slice(0, 2)], l1, 12, 6),
+      pabc('pd_' + id, 'Solow', `Solow, tabulka: co se při ${what} stane s mírou opotřebení δ?`, [dl, ...DLS.filter((t) => t !== dl)], l2, 12, 6),
+    ]
+  }),
+  // keynesiánský kříž a multiplikátor
+  ...GR2.filter((g) => g.market === 'KC').map((g, i) => effQ('pk' + i, 'kříž', 'Kříž: ', clean(g.q), GB.KC.ef, g.ans.eff, exOf(g), g.ep, g.sc)),
+  pabc('pm1', 'kříž', 'Kříž: c = 0,6 a vláda sníží daně o 40 mld. Jaký je daňový multiplikátor?', ['−1,5', '2,5', '−0,6', '1,5'], 'm_T = −c/(1 − c) = −0,6/0,4 = −1,5. Záporný, protože vyšší daně Y snižují.', 11, 4),
+  pabc('pm2', 'kříž', 'Kříž: c = 0,6 a vláda sníží daně o 40 mld. O kolik vzroste rovnovážný důchod Y?', ['o 60 mld.', 'o 40 mld.', 'o 100 mld.', 'o 24 mld.'], 'ΔY = m_T · ΔT = −1,5 · (−40) = 60 mld.', 11, 4),
+  pabc('pm3', 'kříž', 'Kříž: c = 0,6 a vláda sníží daně o 40 mld. O kolik se posune PE nahoru?', ['o 24 mld.', 'o 40 mld.', 'o 60 mld.', 'o 16 mld.'], 'Daně hýbou PE jen přes spotřebu: ΔPE = c · 40 = 0,6 · 40 = 24 mld. Y pak vzroste o 60, víc než PE: to je multiplikátor.', 11, 5),
+  pabc('pm4', 'kříž', 'Kříž: c = 0,6. Jaký je výdajový multiplikátor (vládní výdaje G)?', ['2,5', '1,5', '−1,5', '0,6'], 'm_G = 1/(1 − c) = 1/0,4 = 2,5.', 8, 3),
+  pabc('pm5', 'kříž', 'Kříž: c = 0,8 a vláda zvýší G o 20 mld. O kolik se změní Y?', ['vzroste o 100 mld.', 'vzroste o 20 mld.', 'vzroste o 80 mld.', 'vzroste o 16 mld.'], 'm_G = 1/(1 − 0,8) = 5; ΔY = 5 · 20 = 100 mld.', 8, 3),
+  pabc('pm6', 'kříž', 'Kříž: c = 0,75 a vláda zvýší daně o 20 mld. O kolik se změní Y?', ['klesne o 60 mld.', 'klesne o 80 mld.', 'vzroste o 60 mld.', 'klesne o 15 mld.'], 'm_T = −0,75/0,25 = −3; ΔY = −3 · 20 = −60 mld.', 8, 3),
+  pabc('pm7', 'kříž', 'Kříž: c = 0,5 a vláda sníží daně o 40 mld. O kolik se změní Y?', ['vzroste o 40 mld.', 'vzroste o 80 mld.', 'klesne o 40 mld.', 'vzroste o 20 mld.'], 'm_T = −0,5/0,5 = −1; ΔY = −1 · (−40) = 40 mld.', 8, 3),
+  pabc('pm8', 'kříž', 'Proč v kříži vzroste Y víc, než o kolik se posunula PE?', ['multiplikátor: vyšší Y zvedne spotřebu a ta znovu Y', 'protože se posune i čára 45°', 'protože klesne úroková míra'], 'Každá koruna navíc je něčí příjem, část z něj lidé utratí, a tak dál. Čára 45° se nehýbe nikdy.', 8, 3),
+  // IS-LM
+  ...GR2.filter((g) => g.market === 'IL').map((g, i) => effQ('pi' + i, 'IS-LM', 'IS-LM: ', clean(g.q), GB.IL.ef, g.ans.eff, exOf(g), g.ep, g.sc)),
+  pabc('pi_tax', 'IS-LM', 'IS-LM: daně −40 mld., c = 0,6 (v kříži ΔY = 60). O kolik vzroste Y v IS-LM?', ['víc než 0, ale méně než 60 (vytěsnění)', 'přesně o 60', 'víc než o 60', 'vůbec, Y = 0'], 'IS jde doprava o 60, ale úrok vzroste a vytlačí část investic. Proto 0 < ΔY < 60.', 11, 6),
+  pabc('pi_ef', 'IS-LM', 'IS-LM, fiskální expanze: kde je multiplikační, vytěsňovací a celkový efekt?', ['multiplikační E₀ → A (vodorovně při původním r), vytěsňovací A → E₁, celkový E₀ → E₁', 'multiplikační E₀ → E₁, vytěsňovací žádný', 'vytěsňovací E₀ → A, multiplikační A → E₁'], 'Bod A je, kam by Y došel bez růstu úroku (posun IS). Vyšší r pak část investic vytlačí: zpátky do E₁.', 12, 8),
+  // Mundell-Fleming: šipky a účinnost
+  ...Object.entries(MF_SIT).map(([id, sit]) => { const g = grz(id); return effQ('pf_' + id, 'M-F', 'Mundell-Fleming, ', sit, GB[g.market].ef, g.ans.eff, exOf(g), g.ep, g.sc) }),
+  ...GR2.filter((g) => g.market === 'MF' && /daně|zahraničí/.test(g.q)).map((g, i) => effQ('pg' + i, 'M-F', 'Mundell-Fleming, ', clean(g.q), GB.MF.ef, g.ans.eff, exOf(g), g.ep, g.sc)),
+  pyn('pu1', 'M-F', 'Mundell-Fleming: při plovoucím kurzu je monetární expanze účinná (mění Y).', true, 'LM* doprava, měna oslabí, NX roste, Y roste. Plovoucí kurz = účinné jsou peníze.', 12, 11),
+  pyn('pu2', 'M-F', 'Mundell-Fleming: při plovoucím kurzu je fiskální expanze účinná (mění Y).', false, 'IS* doprava, ale LM* je svislá: měna posílí, NX klesne o tolik, o kolik vzrostlo G. Y stejný.', 12, 11),
+  pyn('pu3', 'M-F', 'Mundell-Fleming: při pevném kurzu je fiskální expanze účinná (mění Y).', true, 'IS* doprava, měna by posílila, banka kurz drží a přitiskne peníze: LM* jde taky doprava. Y roste.', 12, 10),
+  pyn('pu4', 'M-F', 'Mundell-Fleming: při pevném kurzu je monetární expanze účinná (mění Y).', false, 'LM* by šla doprava a měna oslabila. Banka kurz brání, prodá devizy a peníze stáhne zpátky. Y stejný.', 12, 11),
+  pyn('pu5', 'M-F', 'Mundell-Fleming: při pevném kurzu clo zvýší Y.', true, 'IS* doprava, banka udrží kurz a LM* jde doprava taky. NX i Y rostou.', 12, 11),
+  pyn('pu6', 'M-F', 'Mundell-Fleming: při plovoucím kurzu clo zvýší Y.', false, 'IS* doprava, LM* svislá: měna posílí, NX klesne zpátky. Y ani NX se nezmění.', 12, 11),
+]

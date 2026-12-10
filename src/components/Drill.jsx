@@ -1,25 +1,33 @@
 import { useEffect, useState } from 'react'
-import { AUTO } from '../data/zapocet.js'
+import { AUTO, PODO } from '../data/zapocet.js'
 import { EPS } from '../data/episodes.js'
 import { LS, shuffle } from '../lib/util.js'
 
-// Autoškola po sadách: 10 otázek pořád dokola, dokud každou nedáš dvakrát po sobě. Pak další desítka.
+// Dril po sadách: 10 otázek pořád dokola, dokud každou nedáš dvakrát po sobě. Pak další desítka.
 // Krabičky: správně = o krabičku výš, špatně = zpátky na nulu. Od krabičky 2 to „umíš“.
-const KEY = 'm2v_auto'
 const KNOWN = 2
-// pořadí: nejdřív otázky ze zápočtů, pak střídavě ANO/NE a a–e
+function mkPool(list, key, setKey, ord) {
+  const sets = []
+  for (let i = 0; i < ord.length; i += 10) sets.push(ord.slice(i, i + 10).map((q) => q.id))
+  // zbytek pod 5 otázek nepatří do vlastní sady, přidá se k poslední
+  if (sets.length > 1 && sets[sets.length - 1].length < 5) sets[sets.length - 2].push(...sets.pop())
+  return { list, key, setKey, sets }
+}
+// autoškola: nejdřív otázky ze zápočtů, pak střídavě ANO/NE a a–e
 const SRC = AUTO.filter((q) => q.src), RY = AUTO.filter((q) => !q.src && q.k === 'yn'), RA = AUTO.filter((q) => !q.src && q.k === 'abc')
 const ORDER = [...SRC]
 for (let i = 0; i < Math.max(RY.length, RA.length); i++) { if (RY[i]) ORDER.push(RY[i]); if (RA[i]) ORDER.push(RA[i]) }
-export const SETS = []
-for (let i = 0; i < ORDER.length; i += 10) SETS.push(ORDER.slice(i, i + 10).map((q) => q.id))
+export const AUTO_POOL = { ...mkPool(AUTO, 'm2v_auto', 'm2v_autoSet', ORDER), title: 'Autoškola po desítkách', setNote: (si) => (si < 2 ? ' · přesně ze zápočtů' : ''), intro: 'Jedeš pořád stejných 10 otázek dokola, dokud každou nedáš dvakrát po sobě. Pak další desítka.' }
+// podotázky ke Kájiným grafům: pořadí Solow, kříž a multiplikátor, IS-LM, Mundell-Fleming
+export const PODO_POOL = { ...mkPool(PODO, 'm2v_podo', 'm2v_podoSet', PODO), title: 'Podotázky po desítkách', setNote: (si) => { const g = PODO.find((q) => q.id === PODO_POOL.sets[si][0]); return g ? ' · ' + g.grp : '' }, intro: 'Co se stane s k*, y*, Y, r, ε a NX, tabulka u Solowa, multiplikátor a účinnost politiky. Stejná desítka dokola, dokud ji neumíš.' }
 const known = (b, id) => (b[id] || 0) >= KNOWN
-const setDone = (b, si) => SETS[si].every((id) => known(b, id))
+const setDone = (P, b, si) => P.sets[si].every((id) => known(b, id))
 
-export const autoStats = () => {
-  const b = LS.get(KEY, {})
-  return { known: AUTO.filter((q) => known(b, q.id)).length, seen: AUTO.filter((q) => b[q.id] != null).length, total: AUTO.length, sets: SETS.length, setsDone: SETS.filter((_, i) => setDone(b, i)).length }
+export const poolStats = (P) => {
+  const b = LS.get(P.key, {})
+  return { known: P.list.filter((q) => known(b, q.id)).length, seen: P.list.filter((q) => b[q.id] != null).length, total: P.list.length, sets: P.sets.length, setsDone: P.sets.filter((_, i) => setDone(P, b, i)).length }
 }
+export const autoStats = () => poolStats(AUTO_POOL)
 // a–e zamíchat, ať se učíš obsah a ne písmeno; „nic z výše uvedeného“ zůstane poslední
 const order = (q) => {
   const o = q.o.map((t, j) => ({ t, ok: j === q.a }))
@@ -27,22 +35,23 @@ const order = (q) => {
   const keep = o.filter((x) => /výše|uveden/.test(x.t))
   return [...shuffle(o.filter((x) => !keep.includes(x))), ...keep]
 }
-const mkCur = (id) => { const q = AUTO.find((x) => x.id === id); return { q, opts: order(q), pick: null } }
+const mkCur = (P, id) => { const q = P.list.find((x) => x.id === id); return { q, opts: order(q), pick: null } }
 // si = -1: „moje chyby“ (nejvýš 10 otázek, které naposledy nevyšly)
-const idsOf = (si, b) => (si < 0 ? AUTO.filter((q) => b[q.id] === 0).map((q) => q.id).slice(0, 10) : SETS[si])
-function round(si, b, no, all = false) {
-  const ids = shuffle(idsOf(si, b).filter((id) => all || !known(b, id)))
+const idsOf = (P, si, b) => (si < 0 ? P.list.filter((q) => b[q.id] === 0).map((q) => q.id).slice(0, 10) : P.sets[si])
+function round(P, si, b, no, all = false) {
+  const ids = shuffle(idsOf(P, si, b).filter((id) => all || !known(b, id)))
   if (!ids.length) return { si, no, phase: 'done', queue: [], ok: 0, total: 0, cur: null }
-  return { si, no, phase: 'q', queue: ids.slice(1), ok: 0, total: ids.length, cur: mkCur(ids[0]) }
+  return { si, no, phase: 'q', queue: ids.slice(1), ok: 0, total: ids.length, cur: mkCur(P, ids[0]) }
 }
-const firstOpen = (b) => { const i = SETS.findIndex((_, k) => !setDone(b, k)); return i < 0 ? 0 : i }
+const firstOpen = (P, b) => { const i = P.sets.findIndex((_, k) => !setDone(P, b, k)); return i < 0 ? 0 : i }
 
-export function Drill({ goVideo, onBack, onDraw }) {
+export function Drill({ pool = AUTO_POOL, goVideo, onBack, onDraw, doneLabel = 'Kreslení: Solow ▶' }) {
+  const P = pool, SETS = P.sets, ALL = P.list, KEY = P.key
   const [b, setB] = useState(() => LS.get(KEY, {}))
-  const [S, setS] = useState(() => { const bb = LS.get(KEY, {}); const si = LS.get('m2v_autoSet', null); return round(si != null && si < SETS.length && !setDone(bb, si) ? si : firstOpen(bb), bb, 1) })
+  const [S, setS] = useState(() => { const bb = LS.get(KEY, {}); const si = LS.get(P.setKey, null); return round(P, si != null && si < SETS.length && !setDone(P, bb, si) ? si : firstOpen(P, bb), bb, 1) })
   const [sess, setSess] = useState({ n: 0, ok: 0 })
 
-  const go = (si, all = false) => { if (si >= 0) LS.set('m2v_autoSet', si); setS(round(si, b, si === S.si ? S.no + 1 : 1, all)) }
+  const go = (si, all = false) => { if (si >= 0) LS.set(P.setKey, si); setS(round(P, si, b, si === S.si ? S.no + 1 : 1, all)) }
   function answer(j) {
     if (S.phase !== 'q' || S.cur.pick != null) return
     const ok = S.cur.opts[j].ok, id = S.cur.q.id
@@ -52,12 +61,12 @@ export function Drill({ goVideo, onBack, onDraw }) {
     setSess((s) => ({ n: s.n + 1, ok: s.ok + (ok ? 1 : 0) }))
   }
   function next() {
-    if (S.queue.length) setS({ ...S, cur: mkCur(S.queue[0]), queue: S.queue.slice(1) })
+    if (S.queue.length) setS({ ...S, cur: mkCur(P, S.queue[0]), queue: S.queue.slice(1) })
     else setS({ ...S, phase: 'end', cur: null })
   }
-  const left = S.si >= 0 ? SETS[S.si].filter((id) => !known(b, id)).length : AUTO.filter((q) => b[q.id] === 0).length
-  const nextSet = SETS.findIndex((_, k) => k > S.si && !setDone(b, k)), nextSi = nextSet >= 0 ? nextSet : firstOpen(b)
-  const primary = () => { if (S.phase === 'q') { if (S.cur.pick != null) next() } else if (left === 0 || S.phase === 'done') go(S.si < 0 ? firstOpen(b) : nextSi); else go(S.si) }
+  const left = S.si >= 0 ? SETS[S.si].filter((id) => !known(b, id)).length : ALL.filter((q) => b[q.id] === 0).length
+  const nextSet = SETS.findIndex((_, k) => k > S.si && !setDone(P, b, k)), nextSi = nextSet >= 0 ? nextSet : firstOpen(P, b)
+  const primary = () => { if (S.phase === 'q') { if (S.cur.pick != null) next() } else if (left === 0 || S.phase === 'done') go(S.si < 0 ? firstOpen(P, b) : nextSi); else go(S.si) }
 
   // klávesnice: 1–5 nebo a–e vybere, A/N u ANO/NE, Enter = dál
   useEffect(() => {
@@ -75,24 +84,24 @@ export function Drill({ goVideo, onBack, onDraw }) {
     return () => window.removeEventListener('keydown', h)
   })
 
-  const total = AUTO.filter((q) => known(b, q.id)).length
+  const total = ALL.filter((q) => known(b, q.id)).length
   const q = S.cur && S.cur.q, box = q ? b[q.id] : null
-  const setLabel = S.si < 0 ? 'Moje chyby' : `Sada ${S.si + 1} z ${SETS.length}${S.si < 2 ? ' · přesně ze zápočtů' : ''}`
-  const inSet = idsOf(S.si, b)
+  const setLabel = S.si < 0 ? 'Moje chyby' : `Sada ${S.si + 1} z ${SETS.length}${P.setNote(S.si)}`
+  const inSet = idsOf(P, S.si, b)
 
   return (
     <section>
       <div className="card drill">
         <div className="dtop">
           <button className="btn ghost sm" onClick={onBack}>← Zpět</button>
-          <h2>Autoškola po desítkách</h2>
+          <h2>{P.title}</h2>
           <span className="muted">dnes {sess.n} odpovědí · {sess.ok} správně</span>
         </div>
-        <div className="zbar big" aria-label={`umíš ${total} z ${AUTO.length}`}><i style={{ width: (total / AUTO.length) * 100 + '%' }} /></div>
-        <p className="muted small">Celkem umíš <b>{total}</b> z {AUTO.length}. Jedeš pořád stejných 10 otázek dokola, dokud každou nedáš <b>dvakrát po sobě</b>. Pak další desítka. Klávesy: 1–5 nebo a–e, A/N, Enter = dál.</p>
+        <div className="zbar big" aria-label={`umíš ${total} z ${ALL.length}`}><i style={{ width: (total / ALL.length) * 100 + '%' }} /></div>
+        <p className="muted small">Celkem umíš <b>{total}</b> z {ALL.length}. {P.intro} Klávesy: 1–5 nebo a–e, A/N, Enter = dál.</p>
         <div className="sets" role="group" aria-label="Sady">
           {SETS.map((ids, i) => { const k = ids.filter((id) => known(b, id)).length; return (
-            <button key={i} className={'setchip' + (k === ids.length ? ' ok' : '')} aria-pressed={S.si === i} onClick={() => go(i)} title={i < 2 ? 'otázky ze zápočtů' : ''}>
+            <button key={i} className={'setchip' + (k === ids.length ? ' ok' : '')} aria-pressed={S.si === i} onClick={() => go(i)} title={P.setNote(i).replace(' · ', '')}>
               <b>{i + 1}</b><small>{k === ids.length ? '✓' : `${k}/${ids.length}`}</small>
             </button>
           ) })}
@@ -107,7 +116,7 @@ export function Drill({ goVideo, onBack, onDraw }) {
         {S.phase === 'q' && (
           <div className="dq" key={q.id + ':' + sess.n}>
             <div className="tags">
-              <span className="tag">{q.k === 'yn' ? 'ANO / NE · 2 b' : 'a–e · 3 b'}</span>
+              <span className="tag">{(q.k === 'yn' ? 'ANO / NE' : 'a–e') + (P === AUTO_POOL ? (q.k === 'yn' ? ' · 2 b' : ' · 3 b') : '')}</span>
               {q.src && <span className="tag s">padlo ve variantě {q.src}</span>}
               <span className="dots" title="kolikrát po sobě správně">{[0, 1].map((i) => <i key={i} className={(box || 0) > i ? 'on' : ''} />)}{box == null ? <small>nová</small> : null}</span>
             </div>
@@ -137,11 +146,11 @@ export function Drill({ goVideo, onBack, onDraw }) {
             {S.phase === 'end' && <p className="q big">Kolo {S.no}: {S.ok} z {S.total} správně.</p>}
             {left === 0 || S.phase === 'done' ? (
               <>
-                <p><b>{S.si < 0 ? 'Chyby jsou vychytané.' : `Sada ${S.si + 1} je hotová ✓`}</b> {total === AUTO.length ? 'Umíš úplně všechno. Teď kreslení.' : 'Jdi na další desítku. Až projedeš všechny, vrať se k sadám s nejmenším počtem.'}</p>
+                <p><b>{S.si < 0 ? 'Chyby jsou vychytané.' : `Sada ${S.si + 1} je hotová ✓`}</b> {total === ALL.length ? 'Umíš úplně všechno.' : 'Jdi na další desítku. Až projedeš všechny, vrať se k sadám s nejmenším počtem.'}</p>
                 <div className="row">
-                  <button className="btn" autoFocus onClick={() => go(S.si < 0 ? firstOpen(b) : nextSi)}>{`Sada ${(S.si < 0 ? firstOpen(b) : nextSi) + 1} ▶`}</button>
+                  <button className="btn" autoFocus onClick={() => go(S.si < 0 ? firstOpen(P, b) : nextSi)}>{`Sada ${(S.si < 0 ? firstOpen(P, b) : nextSi) + 1} ▶`}</button>
                   {S.si >= 0 && <button className="btn ghost" onClick={() => go(S.si, true)}>Projet celou sadu {S.si + 1} ještě jednou</button>}
-                  {total === AUTO.length && <button className="btn ghost" onClick={() => onDraw('S')}>Kreslení: Solow ▶</button>}
+                  {total === ALL.length && onDraw && <button className="btn ghost" onClick={onDraw}>{doneLabel}</button>}
                 </div>
               </>
             ) : (
@@ -154,7 +163,7 @@ export function Drill({ goVideo, onBack, onDraw }) {
         )}
 
         <div className="row">
-          <button className="btn ghost sm" onClick={() => { if (window.confirm('Smazat postup v autoškole a začít od nuly?')) { setB({}); LS.set(KEY, {}); LS.set('m2v_autoSet', 0); setSess({ n: 0, ok: 0 }); setS(round(0, {}, 1)) } }}>Začít od nuly</button>
+          <button className="btn ghost sm" onClick={() => { if (window.confirm('Smazat postup v tomhle cvičení a začít od nuly?')) { setB({}); LS.set(KEY, {}); LS.set(P.setKey, 0); setSess({ n: 0, ok: 0 }); setS(round(P, 0, {}, 1)) } }}>Začít od nuly</button>
         </div>
       </div>
     </section>

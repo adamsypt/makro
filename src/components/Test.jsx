@@ -5,7 +5,8 @@ import { GENS, TOPICS, TAHAK2 } from '../data/examples.js'
 import { QPOOL, QPOOL2 } from '../data/quiz.js'
 import { EPS } from '../data/episodes.js'
 import { AUTO, GRZ, grz, ZGENS, TASKS, ZVARS, ZDESC } from '../data/zapocet.js'
-import { Drill, autoStats } from './Drill.jsx'
+import { Drill, autoStats, poolStats, PODO_POOL } from './Drill.jsx'
+import { GraphDrill, gdStats } from './GraphDrill.jsx'
 import { AxisDrill, osyStats } from './Osy.jsx'
 import { fmt, pick, shuffle, num, close, LS, mmss, clone, withSeed } from '../lib/util.js'
 
@@ -15,13 +16,13 @@ export const ROUND = 2
 const varKey = (mode, v) => `${mode}:${v}:k${ROUND}`
 
 GENS.zap = ZGENS
-const ALLG = [...GR, ...GR2, ...BL, ...GRZ]
+export const ALLG = [...GR, ...GR2, ...BL, ...GRZ]
 const gi = (g) => ALLG.indexOf(g)
 const T2 = TOPICS.filter((t) => t.test === 2).map((t) => t.k)
-export const testOf = (mode) => (/^(zap|k[5-8SK]$|auto|osy)/.test(mode) || mode === 'full2' || mode === 'grafy2' || mode === 'real2' || REAL2_KEYS.includes(mode) || T2.includes(mode) ? 2 : 1)
+export const testOf = (mode) => (/^(zap|k[5-8SK]$|auto|osy|graf$|podo$)/.test(mode) || mode === 'full2' || mode === 'grafy2' || mode === 'real2' || REAL2_KEYS.includes(mode) || T2.includes(mode) ? 2 : 1)
 const REAL2_KEYS = ['quiz2', 'rSolow', 'rTax', 'rISLM', 'rMF']
 const isExam = (mode) => mode === 'full' || mode === 'full2' || mode === 'real2' || mode === 'zap'
-const kindOf = (g, id) => (g.kind === 'bl' ? 'BL' : (GB[g.market].cur.find((x) => x.id === id) || {}).k)
+export const kindOf = (g, id) => (g.kind === 'bl' ? 'BL' : (GB[g.market].cur.find((x) => x.id === id) || {}).k)
 
 // ---------- stavba částí ----------
 function graphPart(list, max, title) {
@@ -103,7 +104,7 @@ function QuizPart({ p, update, goVideo }) {
 }
 
 // ---------- graf: posuň křivku / otoč přímku ----------
-function buildCurves(p, showCorrect) {
+export function buildCurves(p, showCorrect) {
   const g = ALLG[p.gi]
   if (g.kind === 'bl') {
     const b = BLBASE.base, cur = [{ id: 'BL', k: 'BL', p: 0, l: 'rozpočet', c: 'a', ...b }]
@@ -419,14 +420,15 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
   const [test, setTestState] = useState(() => LS.get('m2v_test', 1))
   const [drill, setDrill] = useState(false)
   const [osy, setOsy] = useState(false)
+  const [gd, setGd] = useState(null) // 'graf' | 'podo'
   const setTest = (v) => { setTestState(v); LS.set('m2v_test', v) }
 
   useEffect(() => { if (pending) { start(pending); clearPending() } }) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!T || !T.limit) return; const id = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(id) }, [T && T.t0, T && T.limit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function start(mode, variant = null) {
-    if (mode === 'auto' || mode === 'osy') { setResult(null); setT(null); setTest(2); setDrill(mode === 'auto'); setOsy(mode === 'osy'); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
-    setDrill(false); setOsy(false)
+    if (['auto', 'osy', 'graf', 'podo'].includes(mode)) { setResult(null); setT(null); setTest(2); setDrill(mode === 'auto'); setOsy(mode === 'osy'); setGd(mode === 'graf' || mode === 'podo' ? mode : null); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+    setDrill(false); setOsy(false); setGd(null)
     const tn = testOf(mode)
     const keys = mode === 'zap' ? ['zq:' + variant, ...[5, 6, 7, 8].map((n) => `t${n}:${variant === 'X' ? 'R' : variant}`)] : mode === 'real2' ? REAL2_KEYS : mode === 'full' || mode === 'full2' ? TOPICS.filter((t) => t.test === tn).map((t) => t.k) : mode === 'grafy' || mode === 'grafy2' ? [mode, mode, mode, mode] : [mode]
     setResult(null)
@@ -453,7 +455,9 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
   }
 
   if (osy) return <AxisDrill goVideo={goVideo} onBack={() => setOsy(false)} />
-  if (drill) return <Drill goVideo={goVideo} onBack={() => setDrill(false)} onDraw={(n) => start('k' + n)} />
+  if (gd === 'graf') return <GraphDrill goVideo={goVideo} onBack={() => setGd(null)} onPodo={() => start('podo')} />
+  if (gd === 'podo') return <Drill key="podo" pool={PODO_POOL} goVideo={goVideo} onBack={() => setGd(null)} onDraw={() => start('kK')} doneLabel="Celé úlohy: kříž + IS-LM ▶" />
+  if (drill) return <Drill key="auto" goVideo={goVideo} onBack={() => setDrill(false)} onDraw={() => start('kS')} />
   if (result) return <Results r={result} goVideo={goVideo} onAgain={(m, v) => start(m, v)} onBack={() => setResult(null)} />
   if (!T) {
     const hist = LS.get('m2v_hist', []), vb = LS.get('m2v_var', {}), fullMode = test === 1 ? 'full' : 'full2'
@@ -584,7 +588,7 @@ function Results({ r, goVideo, onAgain, onBack }) {
 // ---------- 2. písemka: zápočet ve třech krocích ----------
 const KR = { 5: 'Fondy, otevřená ekon.', 6: 'Solow', 7: 'Kříž, peníze, IS-LM', 8: 'Mundell-Fleming' }
 function ZapStart({ start }) {
-  const st = autoStats(), zb = LS.get('m2v_zap', {}), os = osyStats()
+  const st = autoStats(), zb = LS.get('m2v_zap', {}), os = osyStats(), gs = gdStats(), ps = poolStats(PODO_POOL)
   return (
     <div className="zap">
       <div className="kaja">
@@ -592,11 +596,12 @@ function ZapStart({ start }) {
         <p className="muted">Kája: <i>„naklikáš abcd jako autoškolu, hlavně popsat ten graf IS-LM a ten Solow. Na počítání jen multiplikátor, pak to graficky zakreslíš. Mundell-Fleming jsem jen namalovala.“</i> Tohle je přesně to minimum, jeď shora dolů:</p>
         <div className="kgrid">
           <button className="kbtn" onClick={() => start('auto')}><span className="znum">1</span><b>Autoškola po 10 otázkách</b><small>sady {st.setsDone}/{st.sets} hotové · stejná desítka dokola, dokud ji neumíš</small></button>
-          <button className="kbtn" onClick={() => start('osy')}><span className="znum">2</span><b>Popiš osy a křivky</b><small>{os.known}/{os.total} grafů · prázdný graf, napíšeš osy a názvy křivek, za to jsou body</small></button>
-          <button className="kbtn" onClick={() => start('kS')}><span className="znum">3</span><b>Solow: stálý stav + n↑</b><small>2 grafy jako u Káji: posun přímky, pak k*₁ a y*₁ · nic se nepočítá</small></button>
-          <button className="kbtn" onClick={() => start('kK')}><span className="znum">4</span><b>Daně −40, c = 60 %: kříž + IS-LM</b><small>multiplikátor −1,5 → ΔY = 60 → PE nahoru o 24 → IS doprava → 0 &lt; ΔY &lt; 60</small></button>
-          <button className="kbtn" onClick={() => start('k8')}><span className="znum">5</span><b>Mundell-Fleming</b><small>aspoň popsaný graf: osy Y a ε, klesající IS*, svislá LM*</small></button>
-          <button className="kbtn hot" onClick={() => start('real2')}><span className="znum">6</span><b>Kájino zadání na ostro</b><small>varianta D celá, 45 minut · rozbor ve videu 11</small></button>
+          <button className="kbtn" onClick={() => start('graf')}><span className="znum">2</span><b>Grafy dokola: popis a posun</b><small>{gs.known}/{gs.total} modelů · Solow, kříž, IS-LM, Mundell-Fleming · osy, křivky a která se pohne kam</small></button>
+          <button className="kbtn" onClick={() => start('podo')}><span className="znum">3</span><b>Podotázky po desítkách</b><small>sady {ps.setsDone}/{ps.sets} hotové · k*, y*, Y, r, ε, NX, tabulka Solowa, multiplikátor, účinnost</small></button>
+          <div className="kbtn box"><span className="znum">4</span><b>Celé úlohy dohromady</b><small>graf + podotázky v jedné úloze, jako na papíře</small>
+            <span className="zk"><button className="btn ghost sm" onClick={() => start('kS')}>Solow n↑</button><button className="btn ghost sm" onClick={() => start('kK')}>Daně −40: kříž + IS-LM</button><button className="btn ghost sm" onClick={() => start('k8')}>Mundell-Fleming</button></span>
+          </div>
+          <button className="kbtn hot" onClick={() => start('real2')}><span className="znum">5</span><b>Kájino zadání na ostro</b><small>varianta D celá, 45 minut · rozbor ve videu 11</small></button>
         </div>
       </div>
       <h2 className="h-older">Celý formát zápočtu (varianty A, B, D, F, G)</h2>
@@ -612,6 +617,7 @@ function ZapStart({ start }) {
           <span className="znum">2</span><b>Kreslení: úlohy 5–8</b>
           <small>Jedna úloha po druhé, bez času. Popiš osy a křivky, posuň, vyplň tabulku. Pak „Jiná úloha“.</small>
           <div className="zk">{[5, 6, 7, 8].map((n) => <button key={n} className="btn ghost sm" onClick={() => start('k' + n)}><b>{n}</b> {KR[n]}</button>)}</div>
+          <div className="zk"><button className="btn ghost sm" onClick={() => start('osy')}>Osy všech 8 grafů ({os.known}/{os.total})</button></div>
         </div>
         <div className="mode zstep">
           <span className="znum">3</span><b>Na ostro: celé zadání</b>
