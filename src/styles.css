@@ -379,3 +379,7 @@ button.zstep:hover { transform: translateY(-2px); }
 .labrow.ok input { border-color: var(--good); }
 .labrow .right { color: var(--good); font: 700 .85rem var(--f-mono); }
 .labrow .right { grid-column: 1 / -1; }
+.symbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip.sym { min-width: 40px; font-size: 1.05rem; padding: 0 10px; }
+.fb .tip, .tip { color: var(--ink); font-size: .9rem; margin-top: 4px; }
+.labrow .right .tip { font: 400 .82rem var(--f-body); color: var(--muted); }

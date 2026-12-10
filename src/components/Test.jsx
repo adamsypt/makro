@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Graph, dirWordFor, CIRC } from '../lib/Graph.jsx'
-import { GB, GR, GR2, BL, BLBASE, BLTR, REAL2, graphsFor, curveOk, axisOk } from '../data/graphs.js'
+import { GB, GR, GR2, BL, BLBASE, BLTR, REAL2, graphsFor, curveOk, axisOk, labelTip } from '../data/graphs.js'
 import { GENS, TOPICS, TAHAK2 } from '../data/examples.js'
 import { QPOOL, QPOOL2 } from '../data/quiz.js'
 import { EPS } from '../data/episodes.js'
@@ -128,8 +128,20 @@ function buildCurves(p, showCorrect) {
 }
 
 /** Krok 0: popiš osy a křivky. Teprve pak se dá s grafem hýbat. */
+// tlačítka na znaky, které na klávesnici nejsou (δ, ε) nebo se špatně hledají (*)
+export function SymBar({ onIns }) {
+  return (
+    <div className="symbar"><span className="muted">Vložit znak:</span>
+      {['δ', 'ε', '*', '+', '(', ')'].map((ch) => <button key={ch} type="button" className="chip sym" onMouseDown={(e) => e.preventDefault()} onClick={() => onIns(ch)}>{ch}</button>)}
+      <span className="muted">· δ můžeš napsat i jako d, ε jako e</span>
+    </div>
+  )
+}
 function LabelStep({ p, update, items, scale }) {
   const lab = p.lab
+  const [fk, setFk] = useState(items[0].k)
+  const ins = (ch) => { update((pp) => { pp.lab.v[fk] = (pp.lab.v[fk] || '') + ch; pp.lab.bad = [] }); const el = document.getElementById('lab-' + fk); if (el) el.focus() }
+  const tips = [...new Set(lab.bad.map((k) => labelTip(items.find((it) => it.k === k).show || '')).filter(Boolean))]
   const set = (k, v) => update((pp) => { pp.lab.v[k] = v; pp.lab.bad = [] })
   const check = (reveal) => update((pp) => {
     const L = pp.lab
@@ -145,11 +157,12 @@ function LabelStep({ p, update, items, scale }) {
         {items.map((it) => (
           <label key={it.k} className={'labrow' + (lab.bad.includes(it.k) ? ' no' : '')}>
             <span className={'labk ' + (it.col || '')}>{it.t}</span>
-            <input value={lab.v[it.k] || ''} autoComplete="off" spellCheck={false} aria-label={it.t} onChange={(e) => set(it.k, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') check(false) }} />
+            <input id={'lab-' + it.k} value={lab.v[it.k] || ''} autoComplete="off" spellCheck={false} aria-label={it.t} onFocus={() => setFk(it.k)} onChange={(e) => set(it.k, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') check(false) }} />
           </label>
         ))}
       </div>
-      {lab.bad.length > 0 && <div className="fb"><div className="no">✗ Špatně nebo chybí: {lab.bad.map((k) => items.find((it) => it.k === k).t).join(', ')}. {lab.tries === 1 ? 'Druhý pokus je za polovinu.' : 'Můžeš si nechat popisky ukázat (0 b).'}</div></div>}
+      <SymBar onIns={ins} />
+      {lab.bad.length > 0 && <div className="fb"><div className="no">✗ Špatně nebo chybí: {lab.bad.map((k) => items.find((it) => it.k === k).t).join(', ')}. {lab.tries === 1 ? 'Druhý pokus je za polovinu.' : 'Můžeš si nechat popisky ukázat (0 b).'}</div>{tips.map((t, i) => <div className="tip" key={i}>💡 {t}</div>)}</div>}
       <div className="row">
         <button className="btn" onClick={() => check(false)}>Zkontrolovat popisky</button>
         {lab.tries >= 2 && <button className="btn ghost" onClick={() => check(true)}>Ukázat popisky (0 b)</button>}

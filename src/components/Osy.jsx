@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Graph, CIRC } from '../lib/Graph.jsx'
-import { GB, axisOk, curveOk } from '../data/graphs.js'
+import { GB, axisOk, curveOk, labelTip } from '../data/graphs.js'
+import { SymBar } from './Test.jsx'
 import { EPS } from '../data/episodes.js'
 import { LS } from '../lib/util.js'
 
@@ -21,6 +22,8 @@ export function AxisDrill({ goVideo, onBack }) {
   const [v, setV] = useState({})
   const [res, setRes] = useState(null)
   const [n, setN] = useState(0)
+  const [fk, setFk] = useState('ax0')
+  const ins = (ch) => { setV((o) => ({ ...o, [fk]: (o[fk] || '') + ch })); const el = document.getElementById('osy-' + fk); if (el) el.focus() }
   const m = queue[0], M = GB[m], info = MODELS.find((x) => x[0] === m)
   const eq = M.eqs ? M.eqs.map(([a, b, lab, xl]) => [a, b, lab, 'a', '', M.up, xl]) : [[M.eq[0], M.eq[1], 'E', 'a', '', M.up]]
   const items = [
@@ -61,12 +64,13 @@ export function AxisDrill({ goVideo, onBack }) {
             {items.map((it, i) => (
               <label key={it.k} className={'labrow' + (res && res.bad.includes(it.k) ? ' no' : res ? ' ok' : '')}>
                 <span className="labk">{it.t}</span>
-                <input value={v[it.k] || ''} autoComplete="off" spellCheck={false} aria-label={it.t} autoFocus={i === 0} disabled={!!res}
+                <input id={'osy-' + it.k} onFocus={() => setFk(it.k)} value={v[it.k] || ''} autoComplete="off" spellCheck={false} aria-label={it.t} autoFocus={i === 0} disabled={!!res}
                   onChange={(e) => setV({ ...v, [it.k]: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); res ? next() : check() } }} />
-                {res && res.bad.includes(it.k) && <small className="right">→ {it.show}</small>}
+                {res && res.bad.includes(it.k) && <small className="right">→ {it.show}{labelTip(it.show) && <span className="tip"> · {labelTip(it.show)}</span>}</small>}
               </label>
             ))}
           </div>
+          {!res && <SymBar onIns={ins} />}
           {res && <div className={'exp ' + (res.ok ? 'good' : 'bad')}><b>{res.ok ? '✓ Všechno správně.' : `✗ ${res.bad.length} ${res.bad.length === 1 ? 'popisek chybí' : 'popisky chybí'}. Správně je to v grafu nahoře.`}</b></div>}
           <div className="row">
             {!res ? <button className="btn" onClick={check}>Zkontrolovat</button> : <button className="btn" autoFocus onClick={next}>Další graf ▶</button>}
