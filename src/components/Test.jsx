@@ -6,6 +6,7 @@ import { QPOOL, QPOOL2 } from '../data/quiz.js'
 import { EPS } from '../data/episodes.js'
 import { AUTO, GRZ, grz, ZGENS, TASKS, ZVARS, ZDESC } from '../data/zapocet.js'
 import { Drill, autoStats } from './Drill.jsx'
+import { AxisDrill, osyStats } from './Osy.jsx'
 import { fmt, pick, shuffle, num, close, LS, mmss, clone, withSeed } from '../lib/util.js'
 
 export const VARS = ['A', 'B', 'C', 'D', 'E']
@@ -17,7 +18,7 @@ GENS.zap = ZGENS
 const ALLG = [...GR, ...GR2, ...BL, ...GRZ]
 const gi = (g) => ALLG.indexOf(g)
 const T2 = TOPICS.filter((t) => t.test === 2).map((t) => t.k)
-export const testOf = (mode) => (/^(zap|k[5-8]$|auto)/.test(mode) || mode === 'full2' || mode === 'grafy2' || mode === 'real2' || REAL2_KEYS.includes(mode) || T2.includes(mode) ? 2 : 1)
+export const testOf = (mode) => (/^(zap|k[5-8SK]$|auto|osy)/.test(mode) || mode === 'full2' || mode === 'grafy2' || mode === 'real2' || REAL2_KEYS.includes(mode) || T2.includes(mode) ? 2 : 1)
 const REAL2_KEYS = ['quiz2', 'rSolow', 'rTax', 'rISLM', 'rMF']
 const isExam = (mode) => mode === 'full' || mode === 'full2' || mode === 'real2' || mode === 'zap'
 const kindOf = (g, id) => (g.kind === 'bl' ? 'BL' : (GB[g.market].cur.find((x) => x.id === id) || {}).k)
@@ -40,15 +41,17 @@ function zquiz(v) {
 }
 // zápočet: úloha 5–8 složená z oddílů (graf / výběr); vk = varianta (A, B, … nebo X1 …), R = náhodná
 function taskPart(n, vk, not = null) {
-  const T = TASKS[n], keys = Object.keys(T.v)
-  if (vk === 'R') vk = pick(keys.filter((x) => x !== not))
-  const secs = T.v[vk].map(([t, id, max]) => (t === 'g' ? graphPart([grz(id)], max) : exPart('zap', false, max, ZGENS.findIndex((g) => g.id === id))))
-  return { k: 'k' + n, n, vk, kind: 'task', t: T.t, ep: T.ep, sc: T.sc, max: secs.reduce((a, x) => a + x.max, 0), secs, pts: 0, done: false }
+  const T = TASKS[n], keys = Object.keys(T.v), other = keys.filter((x) => x !== not)
+  // první úloha z „minima podle Káji“ je přesně ta ze zápočtu, další kola náhodně (a s jinými čísly)
+  if (vk === 'R') vk = not == null && T.first ? T.first : pick(other.length ? other : keys)
+  const rndNums = !!T.rnd && not != null
+  const secs = T.v[vk].map(([t, id, max]) => (t === 'g' ? graphPart([grz(id)], max) : exPart('zap', rndNums, max, ZGENS.findIndex((g) => g.id === id))))
+  return { k: 'k' + n, n, vk, again: not != null, kind: 'task', t: T.t, ep: T.ep, sc: T.sc, max: secs.reduce((a, x) => a + x.max, 0), secs, pts: 0, done: false }
 }
 export function makePart(k, rnd, not) {
   if (k.startsWith('zq:')) return zquiz(k.slice(3))
-  if (/^t[5-8]:/.test(k)) return taskPart(+k[1], k.slice(3))
-  if (/^k[5-8]$/.test(k)) return taskPart(+k[1], 'R', not)
+  if (/^t[5-8]:/.test(k)) return taskPart(k[1], k.slice(3))
+  if (/^k[5-8SK]$/.test(k)) return taskPart(k[1], 'R', not)
   const tp = TOPICS.find((x) => x.k === k)
   if (k === 'quiz' || k === 'quiz2') return { k, t: tp.t, max: tp.max, kind: 'quiz', qs: shuffle(k === 'quiz' ? QPOOL : QPOOL2).slice(0, 5).map((q) => ({ ...q, opts: shuffle(q.o.map((t, i) => ({ t, ok: i === 0 }))), pickd: null })), pts: 0, done: false }
   if (k === 'asad') return { ...graphPart(graphsFor('asad'), 2.5, tp.t), k }
@@ -379,7 +382,7 @@ function TaskPart({ p, update, goVideo, training, onNew }) {
   const open = p.secs.findIndex((x) => !x.done), last = open < 0 ? p.secs.length - 1 : open
   return (
     <>
-      <div className="tags">{/^[A-Z]$/.test(p.vk) ? <span className="tag">jako ve variantě {p.vk}</span> : <span className="tag s">varianta navíc</span>}<span className="muted">{p.secs.map((x) => fmt(x.max, 0)).join(' + ')} = {fmt(p.max, 0)} b</span></div>
+      <div className="tags">{/^[SK]$/.test(p.n) ? (p.vk === TASKS[p.n].first && !p.again ? <span className="tag s">přesně jako u Káji</span> : <span className="tag">stejný typ, jiná situace</span>) : /^[A-Z]$/.test(p.vk) ? <span className="tag">jako ve variantě {p.vk}</span> : <span className="tag s">varianta navíc</span>}<span className="muted">{p.secs.map((x) => fmt(x.max, 0)).join(' + ')} = {fmt(p.max, 0)} b</span></div>
       {p.secs.map((x, i) => i > last ? null : (
         <div className="tsec" key={i}>
           <h3 className="partH"><span className="badge">{'abcd'[i]}</span> {x.kind === 'graph' ? 'Graf: popiš, posuň, urči dopady' : 'Napiš na papír'} <span className="muted">· {fmt(x.max, 1)} b</span></h3>
@@ -388,7 +391,7 @@ function TaskPart({ p, update, goVideo, training, onNew }) {
       ))}
       {open >= 0 && open < p.secs.length - 1 && <p className="muted">Další oddíl se odemkne, až tenhle zkontroluješ.</p>}
       {p.done && training && (
-        <div className="row"><VidBtn ep={p.ep} sc={p.sc} label="Video k téhle úloze" goVideo={goVideo} /><button className="btn" onClick={onNew}>Jiná úloha {p.n} ▶</button></div>
+        <div className="row"><VidBtn ep={p.ep} sc={p.sc} label="Video k téhle úloze" goVideo={goVideo} /><button className="btn" onClick={onNew}>{/^[SK]$/.test(p.n) ? 'Znovu, jiná čísla a situace ▶' : `Jiná úloha ${p.n} ▶`}</button></div>
       )}
     </>
   )
@@ -402,14 +405,15 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
   const [result, setResult] = useState(null)
   const [test, setTestState] = useState(() => LS.get('m2v_test', 1))
   const [drill, setDrill] = useState(false)
+  const [osy, setOsy] = useState(false)
   const setTest = (v) => { setTestState(v); LS.set('m2v_test', v) }
 
   useEffect(() => { if (pending) { start(pending); clearPending() } }) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!T || !T.limit) return; const id = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(id) }, [T && T.t0, T && T.limit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function start(mode, variant = null) {
-    if (mode === 'auto') { setResult(null); setT(null); setTest(2); setDrill(true); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
-    setDrill(false)
+    if (mode === 'auto' || mode === 'osy') { setResult(null); setT(null); setTest(2); setDrill(mode === 'auto'); setOsy(mode === 'osy'); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+    setDrill(false); setOsy(false)
     const tn = testOf(mode)
     const keys = mode === 'zap' ? ['zq:' + variant, ...[5, 6, 7, 8].map((n) => `t${n}:${variant === 'X' ? 'R' : variant}`)] : mode === 'real2' ? REAL2_KEYS : mode === 'full' || mode === 'full2' ? TOPICS.filter((t) => t.test === tn).map((t) => t.k) : mode === 'grafy' || mode === 'grafy2' ? [mode, mode, mode, mode] : [mode]
     setResult(null)
@@ -435,6 +439,7 @@ export function Test({ goVideo, pending, clearPending, onResult }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  if (osy) return <AxisDrill goVideo={goVideo} onBack={() => setOsy(false)} />
   if (drill) return <Drill goVideo={goVideo} onBack={() => setDrill(false)} onDraw={(n) => start('k' + n)} />
   if (result) return <Results r={result} goVideo={goVideo} onAgain={(m, v) => start(m, v)} onBack={() => setResult(null)} />
   if (!T) {
@@ -566,10 +571,22 @@ function Results({ r, goVideo, onAgain, onBack }) {
 // ---------- 2. písemka: zápočet ve třech krocích ----------
 const KR = { 5: 'Fondy, otevřená ekon.', 6: 'Solow', 7: 'Kříž, peníze, IS-LM', 8: 'Mundell-Fleming' }
 function ZapStart({ start }) {
-  const st = autoStats(), zb = LS.get('m2v_zap', {})
+  const st = autoStats(), zb = LS.get('m2v_zap', {}), os = osyStats()
   return (
     <div className="zap">
-      <h2>Zápočet přesně jako na papíře</h2>
+      <div className="kaja">
+        <h2>⚡ Minimum podle Káji</h2>
+        <p className="muted">Kája: <i>„naklikáš abcd jako autoškolu, hlavně popsat ten graf IS-LM a ten Solow. Na počítání jen multiplikátor, pak to graficky zakreslíš. Mundell-Fleming jsem jen namalovala.“</i> Tohle je přesně to minimum, jeď shora dolů:</p>
+        <div className="kgrid">
+          <button className="kbtn" onClick={() => start('auto')}><span className="znum">1</span><b>Autoškola po 10 otázkách</b><small>sady {st.setsDone}/{st.sets} hotové · stejná desítka dokola, dokud ji neumíš</small></button>
+          <button className="kbtn" onClick={() => start('osy')}><span className="znum">2</span><b>Popiš osy a křivky</b><small>{os.known}/{os.total} grafů · prázdný graf, napíšeš osy a názvy křivek, za to jsou body</small></button>
+          <button className="kbtn" onClick={() => start('kS')}><span className="znum">3</span><b>Solow: stálý stav + n↑</b><small>2 grafy jako u Káji: posun přímky, pak k*₁ a y*₁ · nic se nepočítá</small></button>
+          <button className="kbtn" onClick={() => start('kK')}><span className="znum">4</span><b>Daně −40, c = 60 %: kříž + IS-LM</b><small>multiplikátor −1,5 → ΔY = 60 → PE nahoru o 24 → IS doprava → 0 &lt; ΔY &lt; 60</small></button>
+          <button className="kbtn" onClick={() => start('k8')}><span className="znum">5</span><b>Mundell-Fleming</b><small>aspoň popsaný graf: osy Y a ε, klesající IS*, svislá LM*</small></button>
+          <button className="kbtn hot" onClick={() => start('real2')}><span className="znum">6</span><b>Kájino zadání na ostro</b><small>varianta D celá, 45 minut · rozbor ve videu 11</small></button>
+        </div>
+      </div>
+      <h2 className="h-older">Celý formát zápočtu (varianty A, B, D, F, G)</h2>
       <p className="muted">Otázky 1–4 (ANO/NE za 2 b, a–e za 3 b) a úlohy 5–8 za 8 + 10 + 12 + 10 b. Celkem <b>50 b, projdeš s 25</b>. Natrénuj to ve třech krocích: nejdřív otázky jako v autoškole, pak kreslení, nakonec celé zadání na ostro. Rozbor úloh je ve videu 12.</p>
       <div className="zsteps">
         <button className="mode zstep" onClick={() => start('auto')}>

@@ -1,3 +1,5 @@
+import { fmt, pick } from '../lib/util.js'
+
 // Zápočet (2. písemka) přesně podle papíru: otázky 1–4 (ANO/NE, a–e), úlohy 5–8 (grafy + tabulky).
 // Správné odpovědi jsou ověřené. Kde se liší od kolujících řešení spolužáků, je to napsané ve vysvětlení.
 
@@ -128,6 +130,10 @@ export const GRZ = [
   z('lf_I', 'LF', 'Uzavřená ekonomika. Znázorni dopady zvýšení soukromých investičních výdajů v modelu fondů a vyznač dopad na úrokovou míru, úspory a investice.', 'I(r)', 1, ['↑', '='], ['Chuť investovat = křivka I(r).', 'I(r) doprava.', 'r ↑. S je svislá, takže úspory i objem investic zůstanou stejné.'], 3, 6),
   z('as_I', 'AS', 'Uzavřená ekonomika, krátké období. Znázorni dopady zvýšení investičních výdajů v AS-AD a vyznač dopad na výstup a cenovou hladinu.', 'AD', 1, ['↑', '↑'], ['Investice jsou kus poptávky: hýbe se AD.', 'AD doprava.', 'P ↑ a Y ↑.'], 1, 4),
 
+  // minimum podle Káji (opravdové zadání D): Solow ve 2 grafech, daně → kříž → IS-LM
+  z('k_so_n', 'SO', 'Bez technologického pokroku. Znázorni stálý stav a účinek nárůstu populace n. Na zápočtu chtěli 2 stejné grafy: v prvním posun přímky, ve druhém nové k*₁ a y*₁.', '(δ+n)k', 1, ['↓', '↓'], ['n je v přímce (δ+n)k, kolik investic je potřeba na udržení kapitálu na pracovníka. Hýbe se přímka, ne sf(k) ani f(k).', 'Vyšší n = přímka strmější (otočí se nahoru). To je graf 1.', 'Graf 2: nový průsečík je vlevo, k*₁ < k*₀, a když ho promítneš na f(k), y*₁ < y*₀. Nic se nepočítá.'], 11, 2),
+  z('k_kc', 'KC', 'Výsledek z výpočtu zakresli do keynesiánského kříže.', 'PE', 1, ['↑'], ['Daně (přes spotřebu C) i vládní výdaje G jsou v plánovaných výdajích PE = C + I + G. Čára 45° (Y = PE) se nehýbe nikdy.', 'PE jde nahoru: u daní o c·ΔT, u výdajů o celé ΔG. To je ten menší svislý kus z výpočtu.', 'Nový průsečík s 45° je vpravo přesně o ΔY z výpočtu. Produkt vzroste víc, než se posunulo PE: multiplikátor.'], 11, 5),
+  z('k_il', 'IL', 'Pod kříž zakresli stejnou situaci do IS-LM.', 'IS', 1, ['↑', '↑'], ['Daně i G jsou trh zboží = křivka IS. LM (peníze) se nehýbe.', 'IS doprava, vodorovně přesně o ΔY z kříže.', 'Y i r rostou. Vyšší úrok vytlačí část investic, takže Y vzroste méně: zapiš 0 < ΔY < (výsledek z kříže).'], 11, 6),
   z('mf_flexM', 'MF3', 'Mundell-Fleming, plovoucí kurz. Znázorni dopady monetární expanze.', 'LM*', 1, ['↓', '↑', '↑'], ['Peníze = LM*.', 'Víc M/P = LM* doprava.', 'Měna oslabí (ε ↓), NX ↑, Y ↑. Účinná.'], 12, 10),
   z('mf_flexMm', 'MF3', 'Mundell-Fleming, plovoucí kurz. Znázorni dopady monetární restrikce.', 'LM*', -1, ['↑', '↓', '↓'], ['Peníze = LM*.', 'Méně M/P = LM* doleva.', 'Měna posílí (ε ↑), NX ↓, Y ↓. Účinná (produkt se změní).'], 12, 10),
   z('mf_flexG', 'MF3', 'Mundell-Fleming, plovoucí kurz. Znázorni dopady fiskální expanze.', 'IS*', 1, ['↑', '↓', '='], ['G = trh zboží = IS*.', 'IS* doprava.', 'LM* je svislá: Y se nezmění. Měna posílí, NX klesne o tolik, o kolik vzrostlo G. Neúčinná.'], 10, 3),
@@ -150,7 +156,20 @@ const Z6 = {
   'd-': ['poklesu míry opotřebení', 'dočasně se zvýší, ve stálém stavu je opět nulové (na obyvatele)', 'sníží se (to je ta změna)', 'k* a y* rostou, cestou je růst dočasně rychlejší.', 'δ kleslo, to je samotný šok.'],
 }
 const OPP = (s) => s.replace('zvýší', '§').replace('sníží', 'zvýší').replace('§', 'sníží').replace('vzroste', '§').replace('klesne', 'vzroste').replace('§', 'klesne')
+const nn = (q, a, h, w, l, m = []) => ({ q, a, h, w, l, m })
 export const ZGENS = [
+  { id: 'zk:mult', topic: 'Multiplikátor jako u Káji', src: '2. zápočet, varianta D', ep: 11, sc: 4, gen(r) {
+    let c = 0.6, kind = 'T', d = 40
+    if (r) { c = pick([0.5, 0.6, 0.75, 0.8]); kind = pick(['T', 'T', 'G']); d = pick([20, 30, 40, 50, 60, 80]) }
+    const m = kind === 'G' ? 1 / (1 - c) : -c / (1 - c), dX = kind === 'G' ? d : -d, dY = m * dX, dPE = kind === 'G' ? d : c * d
+    return { text: kind === 'T' ? `Vláda sníží majetkové daně o ${d} mld. Mezní sklon ke spotřebě je ${fmt(c * 100)} %. Nic jiného zadané není.` : `Vláda zvýší vládní výdaje na zboží a služby o ${d} mld. Mezní sklon ke spotřebě je ${fmt(c * 100)} %. Nic jiného zadané není.`, steps: [
+      nn('Mezní sklon ke spotřebě c jako desetinné číslo', c, 'procenta / 100', `${fmt(c * 100)} % = ${fmt(c)}`, 'Kája: „procenta napíšeš jako desetinný čísla“. Do vzorce dosazuješ ' + fmt(c) + ', ne ' + fmt(c * 100) + '.', [[c * 100, 'Vyděl stem: procenta jako desetinné číslo.']]),
+      nn(kind === 'T' ? 'Daňový multiplikátor m_T (záporné číslo)' : 'Výdajový multiplikátor m_G', m, kind === 'T' ? 'm_T = −c / (1 − c)' : 'm_G = 1 / (1 − c)', kind === 'T' ? `−${fmt(c)} / ${fmt(1 - c)} = ${fmt(m, 2)}` : `1 / ${fmt(1 - c)} = ${fmt(m, 2)}`, kind === 'T' ? 'Daně jdou přes spotřebu, proto c nahoře. Mínus, protože vyšší daně produkt snižují.' : 'Celý výdaj státu je hned poptávka, proto 1 nahoře.', kind === 'T' ? [[-m, 'Daňový multiplikátor je záporný: m_T = −c/(1 − c).'], [1 / (1 - c), 'To je výdajový multiplikátor. U daní je nahoře c a mínus.']] : [[-c / (1 - c), 'To je daňový. U vládních výdajů je nahoře 1.']]),
+      nn('Změna produktu ΔY (mld., se znaménkem)', dY, 'ΔY = multiplikátor × změna (trojúhelníček Δ = změna)', `${fmt(m, 2)} · (${fmt(dX)}) = ${fmt(dY)}`, kind === 'T' ? 'Daně klesly, takže změna je mínus ' + d + '. Mínus krát mínus je plus: produkt roste.' : 'Výdaje vzrostly o ' + d + ', produkt vzroste multiplikátor-krát víc.', kind === 'T' ? [[-dY, 'Znaménko: daně klesly (−' + d + ') a m_T je záporný, mínus krát mínus je plus.']] : []),
+      nn('O kolik se v kříži posune přímka PE nahoru?', dPE, kind === 'T' ? 'ΔPE = c · ΔT' : 'ΔPE = ΔG', kind === 'T' ? `${fmt(c)} · ${d} = ${fmt(dPE)}` : `${d}`, kind === 'T' ? 'Lidi z úlevy utratí jen část c, zbytek uspoří. Proto PE jde nahoru jen o ' + fmt(dPE) + ', ale produkt o ' + fmt(dY) + '.' : 'Stát utratí celých ' + d + ', o tolik jde PE nahoru. Produkt vzroste o ' + fmt(dY) + '.', kind === 'T' ? [[d, 'Ne celých ' + d + ': lidi utratí jen c-násobek úlevy.']] : []),
+      { q: 'Jak zapíšeš změnu produktu v IS-LM?', opts: [`0 < ΔY < ${fmt(dY)}`, `ΔY = ${fmt(dY)}`, `ΔY > ${fmt(dY)}`], a: 0, w: `0 < ΔY < ${fmt(dY)}: úrok roste a vytlačí část investic.`, l: 'Kája: „ty lidi to neutratí celé, realita bude někde mezi“. V IS-LM roste i úrok, proto produkt vzroste méně než v kříži, ale pořád vzroste.' },
+    ] }
+  } },
   gz('z5:bal', 'Úloha 5: rovnováha', 12, 1, 'a) Znázorni rovnováhu, kdy se domácí úroková míra rovná zahraniční (země není vývozcem ani dovozcem kapitálu).', [
     ch('Co je na osách grafu zapůjčitelných fondů?', ['vodorovně S, I (fondy), svisle r (reálná úroková míra)', 'vodorovně r, svisle S, I', 'vodorovně Y, svisle r'], 0, 'Vodorovně množství fondů S a I, svisle úrok r.', 'Stejně jako v uzavřené ekonomice. Novinka je vodorovná čára r*.'),
     ch('Kde nakreslíš vodorovnou čáru r*?', ['přesně přes průsečík S(r) a I(r): S = I, NX = 0', 'nad průsečíkem: S > I', 'pod průsečíkem: I > S'], 0, 'Není vývozcem ani dovozcem = S = I = NX nula. r* jde průsečíkem.', 'Nad průsečíkem by země kapitál vyvážela, pod ním dovážela.'),
@@ -225,6 +244,11 @@ export const TASKS = {
     X1: [['x', 'z8:pred', 2], ['g', 'mf_flexG', 6], ['x', 'z8:no', 2]], X2: [['x', 'z8:prot', 2], ['g', 'mf_flexP', 6], ['x', 'z8:no', 2]],
   } },
 }
+// minimum podle Káji: S = Solow, K = multiplikátor + kříž + IS-LM (první kolo přesně jako na zápočtu)
+TASKS.S = { t: 'Kája · Solow: stálý stav a posun ve 2 grafech', ep: 11, sc: 1, first: 'n', v: {
+  n: [['g', 'k_so_n', 6], ['x', 'z6:n+', 4]], s: [['g', 'so_s_up', 6], ['x', 'z6:s+', 4]], d: [['g', 'so_d_up', 6], ['x', 'z6:d+', 4]], s2: [['g', 'so_s_dn', 6], ['x', 'z6:s-', 4]], n2: [['g', 'so_n_dn', 6], ['x', 'z6:n-', 4]],
+} }
+TASKS.K = { t: 'Kája · Multiplikátor, kříž a IS-LM', ep: 11, sc: 4, first: 'a', rnd: true, v: { a: [['x', 'zk:mult', 4], ['g', 'k_kc', 3], ['g', 'k_il', 3]] } }
 export const ZVARS = ['A', 'B', 'D', 'F', 'G']
 // co padlo v kterém zadání (krátce na tlačítko)
 export const ZDESC = {

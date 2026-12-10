@@ -349,3 +349,33 @@ button.zstep:hover { transform: translateY(-2px); }
 .warnbox.ok { border-color: var(--good); }
 .tsec { display: grid; gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .zbar i { transition: none; } }
+
+/* ---------- minimum podle Káji, sady v autoškole, osy ---------- */
+.kaja { display: grid; gap: 10px; padding: 16px; border: 2px solid var(--shift); border-radius: 14px; background: color-mix(in srgb, var(--shift) 7%, var(--paper)); }
+.kaja h2 { margin: 0; color: var(--shift); }
+.kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px 10px; padding-top: 6px; }
+.kbtn { position: relative; display: grid; gap: 3px; text-align: left; padding: 14px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); cursor: pointer; min-height: 44px; transition: transform .12s, border-color .12s, box-shadow .12s; }
+.kbtn:hover { transform: translateY(-2px); border-color: var(--shift); box-shadow: var(--shadow); }
+.kbtn b { font: 700 .98rem var(--f-display); }
+.kbtn small { color: var(--muted); font-size: .82rem; }
+.kbtn .znum { background: var(--shift); top: -11px; width: 24px; height: 24px; font-size: .82rem; }
+.kbtn.hot { border: 2px solid var(--shift); }
+.sets { display: flex; flex-wrap: wrap; gap: 6px; }
+.setchip { display: grid; justify-items: center; min-width: 48px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; font: 800 .95rem var(--f-display); }
+.setchip small { font: 600 .72rem var(--f-mono); color: var(--muted); }
+.setchip.ok { border-color: var(--good); background: var(--good-soft); }
+.setchip.bad small { color: var(--bad); }
+.setchip[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--accent-soft); }
+.setline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sdots { display: inline-flex; gap: 4px; margin-left: auto; }
+.sdots i { width: 12px; height: 12px; border-radius: 3px; background: var(--line); }
+.sdots i.h { background: color-mix(in srgb, var(--good) 45%, var(--paper)); }
+.sdots i.k { background: var(--good); }
+.sdots i.x { background: var(--bad); }
+.sdots i.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.roundend { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.roundend.ok { border-color: var(--good); background: var(--good-soft); }
+.roundend p { margin: 0; }
+.labrow.ok input { border-color: var(--good); }
+.labrow .right { color: var(--good); font: 700 .85rem var(--f-mono); }
+.labrow .right { grid-column: 1 / -1; }
