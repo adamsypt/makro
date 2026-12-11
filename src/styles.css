@@ -399,3 +399,10 @@ button.zstep:hover { transform: translateY(-2px); }
 .rtahak summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .rblock { margin-top: 8px; }
 .rblock ul { margin: 4px 0 0; padding-left: 20px; }
+.rgraph svg { max-width: 420px; }
+.rauto { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: .9rem; color: var(--muted); cursor: pointer; }
+.rauto input { width: 18px; height: 18px; }
+.sets .rauto { margin-left: 8px; }
+.rbar { display: block; height: 4px; border-radius: 2px; background: var(--good); transform-origin: left; animation: rbar 3s linear forwards; margin: 4px 0; }
+@keyframes rbar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .rbar { animation: none; } }

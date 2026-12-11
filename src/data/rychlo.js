@@ -3,6 +3,7 @@
 export const RM = [
   {
     m: 'SO', t: 'Solow', kaja: true,
+    g: 'SO', mv: [[['sf(k)', 1]], [['sf(k)', -1]], [['(δ+n)k', 1]], [['(δ+n)k', -1]]],
     o: ['sf(k) nahoru', 'sf(k) dolů', '(δ+n)k strměji', '(δ+n)k plošeji'],
     r: ['s (míra úspor) mění sf(k): s ↑ = nahoru, s ↓ = dolů.', 'n (populace) a δ (opotřebení) mění přímku (δ+n)k: ↑ = strměji, ↓ = plošeji.', 'f(k) se kvůli s, n ani δ nehýbe.', 'Průsečík doprava = k* ↑ a y* ↑, doleva = k* ↓ a y* ↓.'],
     s: [
@@ -13,6 +14,7 @@ export const RM = [
   },
   {
     m: 'KC', t: 'Keynesiánský kříž', kaja: true,
+    g: 'KC', mv: [[['PE', 1]], [['PE', -1]], [['Y=PE', 1]]],
     o: ['PE nahoru', 'PE dolů', 'čára 45° se pohne'],
     r: ['Hýbe se jen PE = C + I + G. Čára 45° (Y = PE) nikdy.', 'G ↑, I ↑, C ↑, daně ↓, transfery ↑ = PE nahoru, Y ↑.', 'G o ΔG posune PE o ΔG. Daně o ΔT posunou PE jen o c·ΔT.', 'ΔY = ΔG/(1 − c), ΔY = −c/(1 − c)·ΔT. Kája: c = 0,6, daně −40 → PE +24, Y +60.'],
     s: [
@@ -24,6 +26,7 @@ export const RM = [
   },
   {
     m: 'IL', t: 'IS-LM', kaja: true,
+    g: 'IL', mv: [[['IS', 1]], [['IS', -1]], [['LM', 1]], [['LM', -1]]],
     o: ['IS doprava', 'IS doleva', 'LM doprava', 'LM doleva'],
     r: ['Zboží (G, daně, transfery, I, C) = IS. Expanze doprava: Y ↑, r ↑.', 'Peníze (M, centrální banka, dluhopisy, P) = LM.', 'M ↑, nákup dluhopisů, P ↓ = LM doprava: Y ↑, r ↓.', 'M ↓, prodej dluhopisů, P ↑ = LM doleva: Y ↓, r ↑.'],
     s: [
@@ -36,6 +39,7 @@ export const RM = [
   },
   {
     m: 'MF', t: 'Mundell-Fleming, plovoucí kurz', kaja: true,
+    g: 'MF3', mv: [[['IS*', 1]], [['IS*', -1]], [['LM*', 1]], [['LM*', -1]]],
     o: ['IS* doprava', 'IS* doleva', 'LM* doprava', 'LM* doleva'],
     r: ['Osy: Y vodorovně, ε svisle. IS* klesá, LM* je svislá.', 'Fiskál a clo = IS*. Peníze = LM*.', 'Plovoucí kurz: účinné jsou peníze. Fiskál jen posílí měnu (ε ↑), Y se nezmění.'],
     s: [
@@ -46,6 +50,7 @@ export const RM = [
   },
   {
     m: 'MFF', t: 'Mundell-Fleming, pevný kurz', kaja: true,
+    g: 'MFfix', mv: [[['IS*', 1], ['LM*', 1]], [['IS*', -1], ['LM*', -1]], [], [['IS*', 1]]],
     o: ['IS* doprava a LM* taky doprava', 'IS* doleva a LM* taky doleva', 'LM* tam a hned zpátky (nic)', 'jen IS* doprava'],
     r: ['Pevný kurz: banka drží ε na ε̄ (vodorovná čára).', 'Fiskál nebo clo: IS* doprava, banka přitiskne peníze a LM* jde doprava taky. Y ↑, účinná.', 'Peníze: LM* by šla doprava, banka kurz brání a peníze stáhne. Nic se nezmění, neúčinná.'],
     s: [
@@ -56,6 +61,7 @@ export const RM = [
   },
   {
     m: 'LF', t: 'Fondy, uzavřená ekonomika',
+    g: 'LF', mv: [[['S', 1]], [['S', -1]], [['I(r)', 1]], [['I(r)', -1]]],
     o: ['S doprava', 'S doleva', 'I(r) doprava', 'I(r) doleva'],
     r: ['S je svislá. Vláda a domácnosti mění úspory S, firmy mění I(r).', 'Fiskální expanze (schodek) = S doleva: r ↑, I ↓.', 'Restrikce nebo víc spoření = S doprava: r ↓, I ↑.'],
     s: [
@@ -66,6 +72,7 @@ export const RM = [
   },
   {
     m: 'LFO', t: 'Fondy, malá otevřená ekonomika',
+    g: 'LFO', mv: [[['S', 1]], [['S', -1]], [['I(r)', 1]], [['I(r)', -1]], [['r*', 1]], [['r*', -1]]],
     o: ['S doprava', 'S doleva', 'I(r) doprava', 'I(r) doleva', 'r* nahoru', 'r* dolů'],
     r: ['Úrok určuje svět: vodorovná čára r*. NX = S − I (mezera mezi S a I při r*).', 'Domácí fiskál = S. Expanze S doleva: NX ↓. Restrikce S doprava: NX ↑.', 'Cokoli v zahraničí (eurozóna) = r*. Expanze tam = r* nahoru: NX ↑.'],
     s: [
@@ -76,6 +83,7 @@ export const RM = [
   },
   {
     m: 'MM', t: 'Trh peněz',
+    g: 'MM', mv: [[['(M/P)ˢ', 1]], [['(M/P)ˢ', -1]], [['L(r,Y)', 1]], [['L(r,Y)', -1]]],
     o: ['(M/P)ˢ doprava', '(M/P)ˢ doleva', 'L(r,Y) doprava', 'L(r,Y) doleva'],
     r: ['Centrální banka a cenová hladina = nabídka (M/P)ˢ (svislá).', 'Důchod Y = poptávka L(r,Y). Fiskální expanze zvedne Y: L doprava, r ↑.'],
     s: [
@@ -85,6 +93,7 @@ export const RM = [
   },
   {
     m: 'AS', t: 'AS-AD',
+    g: 'AS', mv: [[['AD', 1]], [['AD', -1]], [['SRAS', 1]], [['SRAS', -1]]],
     o: ['AD doprava', 'AD doleva', 'SRAS doprava', 'SRAS doleva'],
     r: ['Poptávka (G, daně, M, C, I, NX) = AD.', 'Náklady firem (ropa, mzdy, vstupy) = SRAS. Dražší = doleva.'],
     s: [
