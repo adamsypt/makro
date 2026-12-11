@@ -18,12 +18,14 @@ function mkPool(list, key, setKey, ord) {
 const SRC = AUTO.filter((q) => q.src), RY = AUTO.filter((q) => !q.src && q.k === 'yn'), RA = AUTO.filter((q) => !q.src && q.k === 'abc')
 const ORDER = [...SRC]
 for (let i = 0; i < Math.max(RY.length, RA.length); i++) { if (RY[i]) ORDER.push(RY[i]); if (RA[i]) ORDER.push(RA[i]) }
-export const AUTO_POOL = { ...mkPool(AUTO, 'm2v_auto', 'm2v_autoSet', ORDER), title: 'Autoškola po desítkách', setNote: (si) => (si < 2 ? ' · přesně ze zápočtů' : ''), intro: 'Jedeš pořád stejných 10 otázek dokola, dokud každou nedáš dvakrát po sobě. Pak další desítka.' }
-// podotázky ke Kájiným grafům: pořadí Solow, kříž a multiplikátor, IS-LM, Mundell-Fleming
-export const PODO_POOL = { ...mkPool(PODO, 'm2v_podo', 'm2v_podoSet', PODO), title: 'Podotázky po desítkách', setNote: (si) => { const g = PODO.find((q) => q.id === PODO_POOL.sets[si][0]); return g ? ' · ' + g.grp : '' }, intro: 'Co se stane s k*, y*, Y, r, ε a NX, tabulka u Solowa, multiplikátor a účinnost politiky. Stejná desítka dokola, dokud ji neumíš.' }
 // autoškola jen na Kájiny okruhy (Solow, multiplikátor, IS-LM, Mundell-Fleming): otázky z „Kájina zadání“
 const KQ = QPOOL2.map((q, i) => ({ id: 'kq' + i, k: 'abc', q: q.q, o: q.o, a: 0, x: q.x, ep: q.ep ?? null, sc: q.sc || 0 }))
 export const KAJA_POOL = { ...mkPool(KQ, 'm2v_kq', 'm2v_kqSet', KQ), title: 'Autoškola: Kájiny okruhy', setNote: () => ' · Solow, multiplikátor, IS-LM, M-F', intro: 'Jen okruhy, které padly u Káji. Stejná desítka dokola, dokud ji neumíš.' }
+// hlavní autoškola: nejdřív Kájino zadání (3 sady), pak otázky ze starých zápočtů
+const KSETS = mkPool(KQ, '', '', KQ).sets, OSETS = mkPool(AUTO, '', '', ORDER).sets
+export const AUTO_POOL = { list: [...KQ, ...AUTO], key: 'm2v_auto', setKey: 'm2v_autoSet2', sets: [...KSETS, ...OSETS], title: 'Autoškola po desítkách', setNote: (si) => (si < KSETS.length ? ' · Kájino zadání' : si < KSETS.length + 2 ? ' · ze starých zápočtů' : ''), intro: 'Sady 1–3 jsou otázky z Kájina zadání, pak otázky ze starých zápočtů. Stejných 10 otázek dokola, dokud každou nedáš dvakrát po sobě. Pak další desítka.' }
+// podotázky ke Kájiným grafům: pořadí Solow, kříž a multiplikátor, IS-LM, Mundell-Fleming
+export const PODO_POOL = { ...mkPool(PODO, 'm2v_podo', 'm2v_podoSet', PODO), title: 'Podotázky po desítkách', setNote: (si) => { const g = PODO.find((q) => q.id === PODO_POOL.sets[si][0]); return g ? ' · ' + g.grp : '' }, intro: 'Co se stane s k*, y*, Y, r, ε a NX, tabulka u Solowa, multiplikátor a účinnost politiky. Stejná desítka dokola, dokud ji neumíš.' }
 const known = (b, id) => (b[id] || 0) >= KNOWN
 const setDone = (P, b, si) => P.sets[si].every((id) => known(b, id))
 
@@ -120,7 +122,7 @@ export function Drill({ pool = AUTO_POOL, goVideo, onBack, onDraw, doneLabel = '
         {S.phase === 'q' && (
           <div className="dq" key={q.id + ':' + sess.n}>
             <div className="tags">
-              <span className="tag">{(q.k === 'yn' ? 'ANO / NE' : 'a–e') + (P === AUTO_POOL ? (q.k === 'yn' ? ' · 2 b' : ' · 3 b') : '')}</span>
+              <span className="tag">{(q.k === 'yn' ? 'ANO / NE' : 'a–e') + (P === AUTO_POOL && !q.id.startsWith('kq') ? (q.k === 'yn' ? ' · 2 b' : ' · 3 b') : '')}</span>
               {q.src && <span className="tag s">padlo ve variantě {q.src}</span>}
               <span className="dots" title="kolikrát po sobě správně">{[0, 1].map((i) => <i key={i} className={(box || 0) > i ? 'on' : ''} />)}{box == null ? <small>nová</small> : null}</span>
             </div>
