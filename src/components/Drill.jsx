@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AUTO, PODO } from '../data/zapocet.js'
+import { QPOOL2 } from '../data/quiz.js'
 import { EPS } from '../data/episodes.js'
 import { LS, shuffle } from '../lib/util.js'
 
@@ -20,6 +21,9 @@ for (let i = 0; i < Math.max(RY.length, RA.length); i++) { if (RY[i]) ORDER.push
 export const AUTO_POOL = { ...mkPool(AUTO, 'm2v_auto', 'm2v_autoSet', ORDER), title: 'Autoškola po desítkách', setNote: (si) => (si < 2 ? ' · přesně ze zápočtů' : ''), intro: 'Jedeš pořád stejných 10 otázek dokola, dokud každou nedáš dvakrát po sobě. Pak další desítka.' }
 // podotázky ke Kájiným grafům: pořadí Solow, kříž a multiplikátor, IS-LM, Mundell-Fleming
 export const PODO_POOL = { ...mkPool(PODO, 'm2v_podo', 'm2v_podoSet', PODO), title: 'Podotázky po desítkách', setNote: (si) => { const g = PODO.find((q) => q.id === PODO_POOL.sets[si][0]); return g ? ' · ' + g.grp : '' }, intro: 'Co se stane s k*, y*, Y, r, ε a NX, tabulka u Solowa, multiplikátor a účinnost politiky. Stejná desítka dokola, dokud ji neumíš.' }
+// autoškola jen na Kájiny okruhy (Solow, multiplikátor, IS-LM, Mundell-Fleming): otázky z „Kájina zadání“
+const KQ = QPOOL2.map((q, i) => ({ id: 'kq' + i, k: 'abc', q: q.q, o: q.o, a: 0, x: q.x, ep: q.ep ?? null, sc: q.sc || 0 }))
+export const KAJA_POOL = { ...mkPool(KQ, 'm2v_kq', 'm2v_kqSet', KQ), title: 'Autoškola: Kájiny okruhy', setNote: () => ' · Solow, multiplikátor, IS-LM, M-F', intro: 'Jen okruhy, které padly u Káji. Stejná desítka dokola, dokud ji neumíš.' }
 const known = (b, id) => (b[id] || 0) >= KNOWN
 const setDone = (P, b, si) => P.sets[si].every((id) => known(b, id))
 
