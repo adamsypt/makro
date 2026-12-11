@@ -389,3 +389,13 @@ button.zstep:hover { transform: translateY(-2px); }
 .sets.models .setchip { min-width: 0; padding: 6px 10px; cursor: default; }
 .sets.models .setchip[aria-current="true"] { border-color: var(--shift); box-shadow: 0 0 0 2px color-mix(in srgb, var(--shift) 25%, transparent); }
 @media (min-width: 820px) { .kbtn.box { grid-column: span 2; } }
+.rsel { min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: 600 .95rem var(--f-body, inherit); }
+.ropts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.ropts .opt { min-height: 52px; font-weight: 700; }
+.rq.good { border-color: var(--good); }
+.rq.bad { border-color: var(--bad); }
+.rrules { margin: 6px 0 0; padding-left: 20px; }
+.rtahak { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--paper); }
+.rtahak summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.rblock { margin-top: 8px; }
+.rblock ul { margin: 4px 0 0; padding-left: 20px; }
